@@ -21,10 +21,10 @@ UA = "stock-map/0.1 (personal, non-commercial)"
 TW = timezone(timedelta(hours=8))
 
 
-def get(url, timeout=120, tries=3):
+def get(url, timeout=120, tries=3, accept="*/*"):
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except Exception as e:
@@ -68,7 +68,7 @@ def shift_month(d):
 
 
 def usdtwd():
-    raw = get("https://cpx.cbc.gov.tw/api/OpenData/FTDOpenData_Day")
+    raw = get("https://cpx.cbc.gov.tw/api/OpenData/FTDOpenData_Day", accept="application/json")
     if not raw:
         return None
     if not raw.lstrip().startswith(b"["):
