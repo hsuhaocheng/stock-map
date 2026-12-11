@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>產業關聯圖譜</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -25,6 +25,7 @@
 :root{color-scheme:light;--bg:#d4d4d4;--panel:#e3e3e3;--card:#ebebeb;--ink:#0a0a0a;--soft:#4a4a4a;--rule:#bdbdbd;
   --teal:#0a0a0a;--tealbg:#d9d9d9;--warn:#9a3412;--fig:#cdcdcd;--tw:#141414;--us:#c2410c;--edge:#7a7a7a;--lbl:#0a0a0a;--r:26px}
 *{box-sizing:border-box;min-width:0}
+html,body{touch-action:pan-x pan-y}
 body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
 .app{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;max-width:1240px;margin:0 auto;padding:18px}
 .side{position:sticky;top:18px;align-self:start;background:var(--panel);border-radius:var(--r);padding:22px 14px;min-height:calc(100vh - 36px)}
@@ -115,7 +116,7 @@ body.gated .app{visibility:hidden}
 .seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;margin:6px 0 14px;flex-wrap:wrap;gap:4px}
 .seg button{min-height:46px;padding:6px 20px;border:0;border-radius:999px;background:transparent;font-weight:700;cursor:pointer;font-size:18px;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#f2f2f2}
-.fig{position:relative;height:clamp(400px,66vw,620px);border-radius:22px;background-color:var(--fig);background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);background-size:56px 56px;overflow:hidden;touch-action:manipulation}
+.fig{position:relative;height:clamp(400px,66vw,620px);border-radius:22px;background-color:var(--fig);background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);background-size:56px 56px;overflow:hidden;touch-action:none}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #vp{transform-origin:0 0}
 @media(prefers-reduced-motion:no-preference){#vp{transition:transform .55s ease}.n,.e{transition:opacity .3s}}
@@ -837,6 +838,11 @@ document.addEventListener('change',e=>{
   if(e.target.id==='rel'){showRelated=e.target.checked;store.set('related',showRelated);newsPanel()}
   const sid=e.target.dataset?.src;if(sid){e.target.checked?off.delete(sid):off.add(sid);store.set('srcOff',[...off])}
 });
+// Page zoom off: a pinch anywhere outside the graph would enlarge the whole page (iOS Safari ignores
+// user-scalable=no), and people then could not get back. Pinch inside the graph still zooms the graph.
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&!(e.target.closest&&e.target.closest('.fig')))e.preventDefault()},{passive:false});
+let lastTouch=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTouch<300&&!(e.target.closest&&e.target.closest('.fig,input,textarea,a,button')))e.preventDefault();lastTouch=t},{passive:false});
 render();
 if(FB)document.body.classList.add('gated');acct();inst(false);persist();fbInit();
 }
