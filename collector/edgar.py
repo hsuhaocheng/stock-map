@@ -238,7 +238,7 @@ def latest_annual(cik, sub=None):
 
 
 F4_DAYS = 90
-F4_MAX = int(os.environ.get("EDGAR_F4_MAX", "500"))
+F4_MAX = int(os.environ.get("EDGAR_F4_MAX", "1500"))
 F4_CACHE = HIST / "form4.json"
 
 

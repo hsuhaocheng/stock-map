@@ -272,7 +272,7 @@ def flow(stock_m, gold, t10m, tw=None, us=None):
     """Stocks, bonds, gold over the past 12 months, each as its position in that year's range (0 low, 100 high).
     Stocks: equal-weight index of listed stocks' monthly average prices. Bonds: US 10y yield turned upside down (lower yield = higher price)."""
     months = sorted({d for d, _ in tw or []} | {d for d, _ in gold or []} | {d for d, _ in t10m or []} | (set() if tw else set(stock_m or {})))
-    months = [m for m in months if m <= datetime.now(TW).strftime("%Y-%m")][-12:]
+    months = [m for m in months if m < datetime.now(TW).strftime("%Y-%m")][-12:]  # the running month is still partial
     if len(months) < 3:
         return None
     def pos_series(m2v, invert=False):
