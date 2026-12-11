@@ -275,6 +275,8 @@ def collect(fixtures=None):
                 g["type"] = item_type(g, s)
             items += got
             report.append({"source": s["id"], "ok": True, "count": len(got)})
+            if got:  # one sample per source in the run log, to check links by eye
+                print("sample", s["id"], got[0]["title"][:60], got[0]["url"], got[0]["time"], file=sys.stderr)
         except Exception as e:  # one broken source never stops the others
             report.append({"source": s["id"], "ok": False, "error": str(e)[:200]})
     news = []

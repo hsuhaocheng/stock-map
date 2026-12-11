@@ -102,7 +102,7 @@
    "tier": 1,
    "license": "政府資料開放授權條款第1版（可免費使用，需註明出處）",
    "terms_url": "https://data.gov.tw/license",
-   "verified": "2026-12-11 讀取成功；欄位：資料年月、公司代號、公司名稱、當月營收、去年同月增減(%)",
+   "verified": "2026-12-11 讀取成功；2026-12-11 自動更新成功，收錄 14 家",
    "enabled": true
   },
   {
@@ -115,7 +115,7 @@
    "tier": 1,
    "license": "政府資料開放授權條款第1版（可免費使用，需註明出處）",
    "terms_url": "https://data.gov.tw/license",
-   "verified": "2026-12-11 讀取成功（台積電 EPS 78.75）",
+   "verified": "2026-12-11 讀取成功（台積電 EPS 78.75）；2026-12-11 自動更新成功，收錄 14 家",
    "enabled": true
   },
   {
@@ -129,7 +129,7 @@
    "tier": 1,
    "license": "政府資料開放授權條款第1版（可免費使用，需註明出處）",
    "terms_url": "https://www.fsc.gov.tw/",
-   "verified": "2026-12-11 研究確認網址；自動更新後回報筆數",
+   "verified": "2026-12-11 自動更新讀取成功",
    "enabled": true
   },
   {
@@ -143,7 +143,7 @@
    "tier": 1,
    "license": "政府資料開放授權條款第1版（可免費使用，需註明出處）",
    "terms_url": "https://www.cbc.gov.tw/",
-   "verified": "2026-12-11 研究確認網址；自動更新後回報筆數",
+   "verified": "2026-12-11 自動更新讀取成功",
    "enabled": true
   },
   {
@@ -158,7 +158,7 @@
    "tier": 1,
    "license": "政府資料開放授權條款第1版（可免費使用，需註明出處）",
    "terms_url": "https://www.moea.gov.tw/",
-   "verified": "2026-12-11 研究確認網址；只保留與半導體、出口、產業相關者",
+   "verified": "2026-12-11 自動更新讀取成功；只保留與半導體、出口、產業相關者",
    "enabled": true
   },
   {
@@ -173,7 +173,7 @@
    "tier": 1,
    "license": "美國聯邦政府作品，公有領域",
    "terms_url": "https://www.federalreserve.gov/disclaimer.htm",
-   "verified": "2026-12-11 研究確認網址；只保留利率決策與貨幣政策",
+   "verified": "2026-12-11 自動更新讀取成功；只保留利率決策與貨幣政策",
    "enabled": true
   },
   {
@@ -187,7 +187,7 @@
    "tier": 1,
    "license": "美國聯邦政府作品，公有領域；API 免金鑰",
    "terms_url": "https://www.federalregister.gov/reader-aids/developer-resources/rest-api",
-   "verified": "2026-12-11 研究確認網址",
+   "verified": "2026-12-11 自動更新讀取成功",
    "enabled": true
   },
   {
@@ -202,7 +202,7 @@
    "tier": 1,
    "license": "美國聯邦政府作品，公有領域",
    "terms_url": "https://www.govinfo.gov/about/policies",
-   "verified": "2026-12-11 研究確認網址；只保留與半導體、出口管制、中國、台灣、AI 相關者",
+   "verified": "2026-12-11 自動更新讀取成功；只保留與半導體、出口管制、中國、台灣、AI 相關者",
    "enabled": true
   },
   {
@@ -216,7 +216,7 @@
    "tier": 1,
    "license": "公司官方新聞稿；只顯示標題與連結",
    "terms_url": "https://www.amd.com/en/legal/copyright.html",
-   "verified": "2026-12-11 研究確認網址",
+   "verified": "2026-12-11 自動更新讀取成功",
    "enabled": true,
    "no_excerpt": true
   },
@@ -231,8 +231,8 @@
    "tier": 1,
    "license": "公司官方新聞稿；只顯示標題與連結",
    "terms_url": "https://www.broadcom.com/company/legal/terms-of-use",
-   "verified": "2026-12-11 研究確認網址",
-   "enabled": true,
+   "verified": "2026-12-11 自動抓取被博通網站拒絕（HTTP 403），暫停；博通財報改由美國證管會 8-K 取得（待設定聯絡 email）",
+   "enabled": false,
    "no_excerpt": true
   },
   {
@@ -246,8 +246,8 @@
    "tier": 1,
    "license": "公司官方資訊；只顯示標題與連結",
    "terms_url": "https://www.broadcom.com/company/legal/terms-of-use",
-   "verified": "2026-12-11 研究確認網址",
-   "enabled": true,
+   "verified": "2026-12-11 自動抓取被博通網站拒絕（HTTP 403），暫停；博通財報改由美國證管會 8-K 取得（待設定聯絡 email）",
+   "enabled": false,
    "no_excerpt": true
   },
   {
@@ -261,7 +261,7 @@
    "tier": 1,
    "license": "公司官方資訊；非商業用途，只顯示標題與連結",
    "terms_url": "https://www.nvidia.com/en-us/about-nvidia/terms-of-service/",
-   "verified": "2026-12-11 研究確認網址",
+   "verified": "2026-12-11 自動更新讀取成功",
    "enabled": true,
    "no_excerpt": true
   }
