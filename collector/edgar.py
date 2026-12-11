@@ -149,12 +149,23 @@ def text_of(b):
     return re.sub(r"\s+", " ", s)
 
 
+BOUND = re.compile(r"(?<!\bInc)(?<!\bLtd)(?<!\bCo)(?<!\bCorp)(?<!\bNo)(?<!\bU\.S)(?<!\bvs)\.\s+(?=[A-Z\u201c\"(])|;\s")
+
+
 def sentence(t, i, j):
-    a = max(t.rfind(". ", 0, i), t.rfind("; ", 0, i), i - 260)
-    b = t.find(". ", j)
-    b = j + 260 if b < 0 else min(b + 1, j + 260)
-    s = t[a + 1 if a >= 0 else 0:b].strip(" ;")
-    return s[:420]
+    a = 0
+    for m in BOUND.finditer(t, max(0, i - 320), i):
+        a = m.end()
+    a = max(a, i - 320)
+    m = BOUND.search(t, j, j + 320)
+    b = m.start() + 1 if m else j + 260
+    return t[a:b].strip(" ;")[:420]
+
+
+def plausible(s):
+    letters = sum(ch.isalpha() for ch in s)
+    return (letters > 0.7 * len(s) and s.count("%") + s.count("\u2014") < 4
+            and re.search(r"\b(we|our|us)\b|the company", s, re.I))
 
 
 def scan_mentions(t, tw):
@@ -163,7 +174,7 @@ def scan_mentions(t, tw):
         best = None
         for m in re.finditer(pat, t):
             s = sentence(t, m.start(), m.end())
-            if COMP.search(s):
+            if COMP.search(s) or not plausible(s):
                 continue
             if STRONG_CUST.search(s):
                 kind = "cust"
@@ -326,8 +337,8 @@ def revenue(cik2t):
 def public_float(cik2t):
     y = time.gmtime().tm_year
     out = {}
-    for yy in (y - 2, y - 1, y):
-        for d in frames("EntityPublicFloat", f"CY{yy}Q2I", "dei"):
+    for yy, q in [(yy, q) for yy in (y - 1, y) for q in (1, 2, 3, 4)]:  # float date follows each company's fiscal year
+        for d in frames("EntityPublicFloat", f"CY{yy}Q{q}I", "dei"):
             t = cik2t.get(d["cik"])
             if t and d["val"] > 0:
                 out[t] = d["val"]
@@ -398,7 +409,7 @@ def main():
             ent["none"] = True
             cache[str(cik)] = ent
             continue
-        if ent.get("acc") == f["acc"] and ent.get("v") == 2:
+        if ent.get("acc") == f["acc"] and ent.get("v") == 3:
             cache[str(cik)] = ent
             continue
         nd = f["acc"].replace("-", "")
@@ -414,7 +425,7 @@ def main():
             cache[str(cik)] = ent
             continue
         docs += 1
-        ent.update({"acc": f["acc"], "form": f["form"], "date": f["date"], "url": url, "ex": ex, "subs": subs, "hits": hits, "v": 2})
+        ent.update({"acc": f["acc"], "form": f["form"], "date": f["date"], "url": url, "ex": ex, "subs": subs, "hits": hits, "v": 3})
         ent.pop("none", None)
         cache[str(cik)] = ent
     CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")))
@@ -426,7 +437,7 @@ def main():
             continue
         if e.get("subs"):
             subs[t] = {**e["subs"], "date": e["date"], "url": e["ex"], "form": e["form"]}
-        for h in e.get("hits", []):
+        for h in (e.get("hits", []) if e.get("v") == 3 else []):  # older reads used looser wording rules
             if h["code"] not in {c for c, _, _ in tw}:
                 continue
             a, b = (t, h["code"]) if h["kind"] != "cust" else (h["code"], t)
