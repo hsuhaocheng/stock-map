@@ -318,7 +318,9 @@ function visible(){
     const base=new Set(watch.filter(id=>shown.has(id))),links=G.links.filter(l=>base.has(l.a)||base.has(l.b));
     const ns=new Set(base);links.forEach(l=>{ns.add(l.a);ns.add(l.b)});
     return{nodes:G.companies.map(c=>c.id).filter(id=>ns.has(id)),links,base}}
-  return{nodes:G.companies.filter(c=>!c.stub||watch.includes(c.id)).map(c=>c.id),links:G.links,base:new Set()};
+  const core=new Set(G.companies.filter(c=>(!c.stub&&!c.auto)||watch.includes(c.id)).map(c=>c.id));if(byId[cur])core.add(cur);
+  const links=G.links.filter(l=>core.has(l.a)||core.has(l.b)),ns=new Set(core);links.forEach(l=>{ns.add(l.a);ns.add(l.b)});
+  return{nodes:G.companies.map(c=>c.id).filter(id=>ns.has(id)),links,base:new Set()};
 }
 function degMap(V){const d=Object.fromEntries(V.nodes.map(id=>[id,0]));V.links.forEach(l=>{if(l.a in d)d[l.a]++;if(l.b in d)d[l.b]++});return d}
 function focusSet(V){if(!V.nodes.includes(cur))return null;const s=new Set([cur]);V.links.forEach(l=>{if(l.a===cur)s.add(l.b);if(l.b===cur)s.add(l.a)});return s}
@@ -532,10 +534,10 @@ function mapInfo(){
   <div class="list">${rs.length?rs.map(({l,o})=>{const c=byId[o],e=l.evidence;return `<article class="card">
     <h3><span class="dot ${c.market}"></span>${esc(c.name)} <span class="muted">${esc(c.code)}・${MK[c.market]}</span></h3>
     <div class="rel">${esc(role(l,o))}・${esc(l.label)} <span class="lv lv-${l.level}">${LV[l.level]}</span></div>
-    <div class="muted">${esc(c.what)}</div>
-    <div class="ev">出處：${esc(e.source)}，${esc(e.date)}</div>
-    <blockquote>${esc(e.quote)}</blockquote>
-    <div class="row"><a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">原始文件</a><button class="btn" data-go="${esc(o)}">切換至${esc(short(c))}</button></div>
+    ${c.what?`<div class="muted">${esc(c.what)}</div>`:''}
+    <div class="ev">出處：${esc(e.source)}${e.date?'，'+esc(e.date):''}</div>
+    ${e.quote&&e.quote!==l.label?`<blockquote>${esc(e.quote)}</blockquote>`:''}
+    <div class="row">${e.url?`<a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">原始文件</a>`:''}<button class="btn" data-go="${esc(o)}">切換至${esc(short(c))}</button></div>
   </article>`}).join(''):(byId[cur].stub?'<p class="muted">這檔股票的上下游與持股關係尚未整理，加入自選後仍可追蹤相關新聞。</p>':'<p class="muted">尚無可佐證的關聯。</p>')}</div>`;
 }
 // Watchlist panel: 台股 box | gutter | 美股 box. Relations among watchlist stocks are drawn in the gutter:

@@ -68,7 +68,7 @@ def main():
         for r in rows[:2]:
             print("  row", k, json.dumps(r, ensure_ascii=False)[:300], file=sys.stderr)
 
-    names, short = {}, {}
+    names, short, issued = {}, {}, {}
     for k in ("info_L", "info_O"):
         for r in data[k]:
             c = r.get(col(r, "公司代號", "SecuritiesCompanyCode", "代號") or "", "")
@@ -77,6 +77,11 @@ def main():
             if re.fullmatch(r"\d{4}", str(c).strip()) and full:
                 names[norm(full)] = str(c).strip()
                 short[str(c).strip()] = ab or full
+                cap = num(r.get(col(r, "實收資本額", "Paidin", "PaidIn", "Capital") or "", ""))
+                par = re.search(r"[\d.]+", str(r.get(col(r, "普通股每股面額", "ParValue") or "", "")))
+                par = float(par.group()) if par and float(par.group()) > 0 else 10.0
+                if cap:
+                    issued[str(c).strip()] = cap / par  # shares in issue, roughly (capital / par value)
     print("listed full names", len(names), file=sys.stderr)
 
     links = {}
@@ -91,6 +96,7 @@ def main():
         if not cur or (pct or 0) > (cur.get("pct") or 0) or (cur["kind"] == "board" and kind == "big"):
             if cur and cur["kind"] != kind:
                 rec["kind"] = "big+board"
+                rec["shares"] = rec["shares"] or cur["shares"]
             links[key] = rec
 
     for k in ("big_L", "big_O"):
@@ -100,15 +106,19 @@ def main():
             pct = num(r.get(col(r, "持股比例", "比例", "Ratio", "Percent") or "", ""))
             sh = num(r.get(col(r, "持有股數", "持股數", "股數", "Shares") or "", ""))
             d = r.get(col(r, "出表日期", "資料日期", "Date") or "", "")
-            add(holder, t, "big", pct, sh, d, "t187ap02")
+            add(holder, t, "big", pct, sh, d, SRC[k])
     for k in ("dir_L", "dir_O"):
         for r in data[k]:
             t = str(r.get(col(r, "公司代號", "SecuritiesCompanyCode") or "", "")).strip()
             holder = r.get(col(r, "姓名", "Name", "名稱", avoid=("公司名稱",)) or "", "")
             sh = num(r.get(col(r, "目前持股", "持股數", "股數", "Shares") or "", ""))
             d = r.get(col(r, "出表日期", "資料日期", "Date") or "", "")
-            add(holder, t, "board", None, sh, d, "t187ap11")
+            add(holder, t, "board", None, sh, d, SRC[k])
 
+    for l in links.values():  # board shares -> rough holding percentage
+        n = issued.get(l["b"])
+        if l["shares"] and n and l["pct"] is None:
+            l["pct"] = round(100 * l["shares"] / n, 1)
     out = {
         "generated": datetime.now(TW).isoformat(timespec="seconds"),
         "names": {c: short[c] for c in {x for l in links.values() for x in (l["a"], l["b"])} if c in short},
@@ -120,6 +130,8 @@ def main():
     print("relations", len(links), "companies", len(out["names"]), file=sys.stderr)
     for l in out["links"][:15]:
         print("  link", short.get(l["a"]), "->", short.get(l["b"]), l["kind"], l["pct"], file=sys.stderr)
+    for c in ("2330", "2327", "2317", "2454"):
+        print("  about", c, [(short.get(l["a"]), short.get(l["b"]), l["kind"], l["pct"]) for l in out["links"] if c in (l["a"], l["b"])][:8], file=sys.stderr)
 
 
 if __name__ == "__main__":
