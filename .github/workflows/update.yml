@@ -32,9 +32,9 @@ jobs:
         env:
           SEC_UA: ${{ vars.SEC_UA }}
         run: python3 collector/listing.py
-      - name: 臨時探查
+      - name: 上市櫃公司持股關係
         continue-on-error: true
-        run: python3 collector/probe.py
+        run: python3 collector/relations.py
       - name: 取得每日行情歷史（history 分支）
         run: |
           git config user.name "stock-map-bot"
