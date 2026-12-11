@@ -147,6 +147,14 @@ body.gated .app{visibility:hidden}
 @media(max-width:760px){.cp{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:60vh;border-radius:22px 22px 0 0;z-index:40;box-shadow:0 -8px 30px rgba(0,0,0,.22)}}
 .figbar{position:absolute;right:12px;top:12px;display:flex;gap:8px;z-index:1}
 .figbar button{min-height:44px;padding:4px 16px;border-radius:999px;border:0;background:var(--ink);color:#f2f2f2;font-size:16px;font-weight:700;cursor:pointer}
+.env{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:1;pointer-events:none;max-width:60%}
+.env:empty{display:none}
+.ev1{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;background:rgba(227,227,227,.92);border-radius:999px;padding:5px 12px;font-size:15px;line-height:1.3}
+.ev1 i{width:13px;height:13px;border-radius:50%;flex:none}.ev1 b{font-weight:900}.ev1 small{color:var(--soft);font-size:12px;margin-left:2px}
+.figbar #heatBtn{background:var(--panel);color:var(--ink);border:1.5px solid var(--ink)}
+.figbar #heatBtn[aria-pressed=true]{background:linear-gradient(90deg,#2f6db5,#d9b44a,#c62828);color:#fff;border-color:transparent;text-shadow:0 0 3px rgba(0,0,0,.5)}
+.hbar{display:inline-block;width:120px;height:12px;border-radius:6px;background:linear-gradient(90deg,#2f6db5,#d9b44a,#c62828);vertical-align:middle;margin:0 6px}
+.cp .heat{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);margin:2px 0 0}.cp .heat i{width:12px;height:12px;border-radius:50%}.cp .heat b{color:var(--ink)}
 .fighint{position:absolute;left:14px;bottom:12px;right:14px;color:var(--soft);font-size:15px;pointer-events:none;text-shadow:0 0 4px var(--fig)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px;color:var(--soft);margin:12px 4px;align-items:center}
 .legend svg{vertical-align:middle;margin-right:6px}
@@ -285,6 +293,22 @@ function go(id,{scroll=true}={}){if(!byId[id])return;cur=id;zoomed=true;open=nul
 // 3d-force-graph (MIT), the plain-JavaScript version of the react-force-graph-3d library it uses.
 // If WebGL or the library is missing (old TV browser, CDN blocked) the flat SVG map below is used instead.
 const COL={tw:'#141414',us:'#c2410c',other:'#8a8a8a'},DIM='rgba(150,150,150,0.5)',WID={filing:1.8,site:1.1,media:0.6};
+/* ---------- heat (long-term trend and trading activity, ranked 0-100 across the market) ---------- */
+// Descriptive only. Taiwan ordinary shares have data (government open data); US and unlisted companies show grey.
+const MKT=D.market||null;let heatOn=!!store.get('heatOn',false);
+const heatOf=id=>{const c=byId[id];if(!MKT||!c||c.market!=='tw')return null;const r=MKT.stocks?.[c.code];return r?r.h:null};
+const HSTOPS=[[0,[47,109,181]],[50,[217,180,74]],[100,[198,40,40]]],NOHEAT='#a3a3a3';
+function heatCol(h){if(h==null)return NOHEAT;let i=h<=50?0:1;const [a,ca]=HSTOPS[i],[b,cb]=HSTOPS[i+1],t=(h-a)/(b-a);
+  return'#'+ca.map((x,k)=>Math.round(x+(cb[k]-x)*t).toString(16).padStart(2,'0')).join('')}
+const heatWord=h=>h==null?'無資料':h<20?'很冷':h<40?'偏冷':h<60?'持平':h<80?'偏熱':'很熱';
+function chainHeat(id){const hs=rels(id).map(r=>heatOf(r.o)).filter(h=>h!=null);return hs.length?{h:Math.round(hs.reduce((a,b)=>a+b,0)/hs.length),n:hs.length}:null}
+const LIGHT={blue:'#2f6db5',yellowblue:'#7fa9c9',green:'#2e8b57',yellowred:'#e0a030',red:'#c62828'};
+function envHTML(){
+  if(!MKT)return'';const n=MKT.ndc,t=MKT.temp,out=[];
+  if(n)out.push(`<span class="ev1" title="國家發展委員會 景氣對策信號"><i style="background:${LIGHT[n.key]||NOHEAT}"></i>景氣燈號 <b>${esc(n.light)}</b> ${n.score} 分<small>${esc(n.month)}</small></span>`);
+  if(t)out.push(`<span class="ev1" title="本站以上漲家數比例、成交值、融資變化計算"><i style="background:${heatCol(t.score)}"></i>台股溫度 <b>${esc(t.label)}</b> ${t.score}<small>本站計算</small></span>`);
+  return out.join('');
+}
 let zoomed=false,figEl=null,FG=null,raf=0,netKey='',netNodes=[],NB=null,pendingFit=false;
 const has3D=(()=>{try{if(typeof window.ForceGraph3D!=='function')return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
 let use3D=has3D;
@@ -327,7 +351,8 @@ function buildFig(){
   figEl=document.createElement('div');figEl.className='fig';
   figEl.innerHTML=`${use3D?'<div class="g3" id="g3"></div>':'<svg id="g" role="group" aria-label="公司關聯圖"></svg>'}
     <div class="labels" id="lbl"></div>
-    <div class="figbar"><button id="zoomBtn" type="button">全圖</button></div>
+    <div class="env" id="env"></div>
+    <div class="figbar">${D.market?`<button id="heatBtn" type="button" aria-pressed="false">熱度</button>`:''}<button id="zoomBtn" type="button">全圖</button></div>
     <div class="fighint" id="fighint"></div>
     <section class="cp" id="cp" hidden aria-label="公司資訊"></section>`;
   if(ro)ro.observe(figEl);
@@ -358,7 +383,7 @@ function data3D(V){
 }
 function style3D(){
   const V=visible();NB=focusSet(V);const nb=NB,on=l=>nb&&(l.a===cur||l.b===cur);
-  FG.nodeColor(n=>!nb||nb.has(n.id)?COL[n.market]:DIM)
+  FG.nodeColor(n=>!nb||nb.has(n.id)?(heatOn?heatCol(heatOf(n.id)):COL[n.market]):DIM)
     .nodeVal(n=>nb&&n.id===cur?7:(V.base.has(n.id)?4:1)+n.deg*0.5)
     .linkColor(l=>on(l)?'#111111':nb?'rgba(60,60,60,0.10)':'rgba(60,60,60,0.35)')
     .linkWidth(l=>on(l)?WID[l.level]:0);
@@ -453,7 +478,7 @@ function drawNet(){
   const show=pickLabels(cands),lb=Object.fromEntries(cands.map(c=>[c.id,c.b]));
   for(const id of V.nodes){
     const p=P[id];if(!p)continue;const c=byId[id],isC=id===cur&&hl,dim=hl&&!nb.has(id),r=rad(id);
-    const col=c.market==='us'?'var(--us)':'var(--tw)';
+    const col=heatOn?heatCol(heatOf(id)):c.market==='us'?'var(--us)':c.market==='other'?'#8a8a8a':'var(--tw)';
     const b=show.has(id)?lb[id]:null,fs=b?b.fs/z.s:0;
     h+=`<g class="n${isC?' cur':''}" data-id="${esc(id)}" tabindex="0" role="button" aria-label="${esc(c.name)}，${MK[c.market]}${watch.includes(id)?'，自選股':''}" opacity="${dim?0.25:1}">
       ${isC?`<circle cx="${p.x}" cy="${p.y}" r="${r+7}" fill="none" stroke="${col}" stroke-opacity=".45" stroke-width="3"/>`:''}
@@ -472,6 +497,8 @@ function refreshNet(){
   figEl.querySelector('#fighint').textContent=hintText(V);
   const hl=V.nodes.includes(cur),zb=figEl.querySelector('#zoomBtn');
   zb.textContent=hl&&zoomed?'全圖':`聚焦${short(byId[cur])}`;zb.hidden=!hl;
+  const ev=figEl.querySelector('#env');if(ev&&ev._h!==envHTML()){ev._h=envHTML();ev.innerHTML=ev._h}
+  const hb=figEl.querySelector('#heatBtn');if(hb)hb.setAttribute('aria-pressed',heatOn);
 }
 function select(id){if(!byId[id])return;cur=id;store.set('cur',id);open=null;zoomed=true;chips();head();mapInfo();refreshNet();cpOpen=true;cpType=null;drawCP()}
 /* company panel: opens when a company is tapped in the graph; right side on wide screens, bottom sheet on phones */
@@ -487,7 +514,8 @@ function drawCP(){
   const L=cpType?itemsOf(cur,cpType):[];
   el.hidden=false;
   el.innerHTML=`<div class="cph"><span class="dot ${c.market}" style="margin-top:9px"></span><h3>${esc(c.name)}<small>${c.code?esc(c.code)+"・":""}${MK[c.market]}${c.stub?'・關聯資料尚未建立':''}</small></h3><button class="x" id="cpX" type="button" aria-label="關閉">×</button></div>
-  <div class="cpb">
+  <div class="cpb">${(()=>{const h=heatOf(cur),ch=chainHeat(cur);if(h==null&&!ch)return'';
+    return `<p class="heat">${h!=null?`<i style="background:${heatCol(h)}"></i>熱度 <b>${h}</b>（${heatWord(h)}）`:''}${ch?`${h!=null?'・':''}關聯公司平均 <b>${ch.h}</b>`:''}</p>`})()}
     <div class="row"><button class="btn${w?'':' solid'}" id="cpStar" type="button" aria-pressed="${w}">${w?'★ 已加入自選':'加入自選'}</button><button class="link" id="cpRel" type="button">關聯明細</button></div>
     ${CO_TYPES.some(t=>cnt[t])?`<div class="tyrow" role="group" aria-label="資訊類型">${CO_TYPES.filter(t=>cnt[t]).map(t=>`<button class="ty" data-cpt="${t}" aria-pressed="${cpType===t}">${TY[t]}<b>${cnt[t]}</b></button>`).join('')}</div>`:''}
     ${cpType?(L.length?L.slice(0,6).map(i=>`<a class="it" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}<span>${esc(srcById[i.source]?.short||'')}・${esc(fmt(i.time))}</span></a>`).join('')
@@ -564,8 +592,10 @@ function mapPanel(){
       <button data-mm="all" aria-pressed="${mapMode==='all'}">全部公司</button><button data-mm="mine" aria-pressed="${mapMode==='mine'}">自選股</button></div>
   ${mapMode==='mine'?pickRow():''}
   <div id="figslot"></div>
-  <div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span>★ 自選股</span>${lg}</div>
-  <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>
+  ${heatOn&&MKT?`<div class="legend"><span>冷<span class="hbar"></span>熱</span><span><span class="dot" style="background:${NOHEAT}"></span> 無資料（美股、未上市）</span>${lg}</div>
+  <p class="muted">熱度：近期股價走勢、成交熱絡程度、股價高於均價的程度，在全部台股中的排名（0 到 100），依${esc(MKT.basis||'')}計算。只描述現況，不是買賣建議。</p>`
+  :`<div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span><span class="dot other"></span> 海外／未上市</span><span>★ 自選股</span>${lg}</div>
+  <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>`}
   <div id="mapinfo"></div>`;
   $('figslot').replaceWith(figEl);
   if(mapMode==='mine'){drawPickLines();requestAnimationFrame(drawPickLines);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawPickLines)}
@@ -814,6 +844,7 @@ document.addEventListener('click',e=>{
   const gb=T.closest('[data-go]');if(gb)return go(gb.dataset.go);
   const nd=T.closest('.n');if(nd)return select(nd.dataset.id);
   const lb=T.closest('.lb');if(lb)return select(lb.dataset.lb);
+  if(T.id==='heatBtn'){heatOn=!heatOn;store.set('heatOn',heatOn);mapPanel();return}
   if(T.id==='zoomBtn'){zoomed=!zoomed;refreshNet();return}
   if(T.closest('#star')){const add=!watch.includes(cur);watch=add?[...watch,cur]:watch.filter(x=>x!==cur);if(add)shown.add(cur);saveWatch();
     if(tab==='map'){chips();head();mapMode==='mine'?mapPanel():refreshNet()}else render();return}
