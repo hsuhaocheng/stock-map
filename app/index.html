@@ -152,15 +152,15 @@ body.gated .app{visibility:hidden}
 @media (max-width:600px){.env{left:8px;top:8px;gap:4px;max-width:58%}.ev1{font-size:13px;padding:4px 9px;gap:5px}.ev1 small{display:none}.ev1 i{width:11px;height:11px}}
 .env .ev1,.env .evx{pointer-events:auto}
 .evm{background:var(--ink)!important;color:#fff!important}.evm small{color:#ddd!important;display:inline!important}
-.mac{position:absolute;left:12px;top:12px;bottom:12px;width:min(340px,calc(100% - 24px));overflow:auto;background:rgba(242,242,242,.97);border-radius:18px;padding:12px 14px;z-index:3;box-shadow:0 8px 30px rgba(0,0,0,.18)}
-.mhd{display:flex;align-items:center;justify-content:space-between}.mhd h2{margin:0;font-size:20px}
-.mac .x{border:0;background:none;font-size:28px;line-height:1;cursor:pointer;color:var(--ink)}
+.macro{margin:18px 0 8px}.macro>h2{margin:0 0 6px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.mgrid>*{background:var(--panel);border-radius:18px;padding:12px 14px;margin:0}
 .mfig{margin:12px 0 4px}.mfig figcaption{font-size:16px;margin-bottom:4px}.mfig figcaption b{font-weight:900}.mfig figcaption small{color:var(--soft);margin-left:6px;font-size:13px}
 .clock{width:100%;max-width:240px;display:block;margin:0 auto;background:#e6e6e6;border-radius:14px}
 .clock text{font-size:12px;fill:#6b6b6b}.clock .sm{font-size:11px}.clock .ax{stroke:#c4c4c4;stroke-width:1}
 .clock .trail{fill:none;stroke:#9a9a9a;stroke-width:1.5;stroke-dasharray:3 3}.clock .us{fill:#9a9a9a;stroke:#fff;stroke-width:1.5}
 .mcap{font-size:13px;color:var(--soft);line-height:1.45;margin:6px 0 0}.msrc{margin-top:14px}
-.mbars{margin-top:12px}.mbar{display:grid;grid-template-columns:1fr auto 84px 72px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e0e0e0;font-size:15px}
+.mbars{margin-top:0}.mbar{display:grid;grid-template-columns:1fr auto 84px 72px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e0e0e0;font-size:15px}
 .mbar small{display:block;color:var(--soft);font-size:11px}.mbar b{font-weight:800;text-align:right}
 .track{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#96bae2,#a0d6c4,#f0dd96,#f4b694,#ec96a0);opacity:.55}
 .track i{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);opacity:1}
@@ -338,11 +338,10 @@ function envHTML(){
   if(n)out.push(`<span class="ev1" title="國家發展委員會 景氣對策信號"><i style="background:${LIGHT[n.key]||NOHEAT}"></i>景氣燈號 <b>${esc(n.light)}</b> ${n.score} 分<small>${esc(n.month)}</small></span>`);
   if(t)out.push(`<button type="button" class="ev1" id="tempBtn" aria-expanded="${tempOpen}"><i style="background:${heatCol(t.score)}"></i>台股溫度 <b>${esc(t.label)}</b> ${t.score}<small>ⓘ</small></button>`);
   if(t&&tempOpen)out.push(`<span class="evx">台股溫度是本站自己算的 0 到 100 分：上漲股票的比例、成交金額比平常多或少、融資增減。分數越高代表市場越熱絡。</span>`);
-  out.push(`<a class="ev1" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener">美股恐懼貪婪指數 <small>CNN ↗</small></a>`);
-  if(MAC||n)out.push(`<button type="button" class="ev1 evm" id="macBtn">大環境圖表 <small>▸</small></button>`);
+
   return out.join('');
 }
-let tempOpen=false;
+let tempOpen=false,lastFit='';
 /* ---------- big-picture panel: cycle clock, four quadrants, indicator bars, three paired charts ---------- */
 const MAC=D.macro||null;
 const ym2=d=>{const s=String(d).replace('-','');return `${s.slice(0,4)}/${+s.slice(4,6)}`};
@@ -406,15 +405,14 @@ function dual(title,a,b,la,lb,cap){
 }
 function macPanel(){
   const E=MAC&&MAC.export_orders,yoy=E&&E.yoy;
-  return `<div class="mhd"><h2>大環境</h2><button class="x" id="macX" type="button" aria-label="關閉">×</button></div>
+  return `<h2>大環境</h2><div class="mgrid">
   ${cycleClock()}${quad()}${bars()}
   ${dual('外銷訂單 ＋ 營收',yoy&&yoy.slice(-24),MAC&&MAC.rev_yoy,'外銷訂單年增 %','上市櫃營收年增 %','訂單通常比營收早幾個月，兩條線一起看出產業接下來的方向。')}
   ${dual('台幣匯率 ＋ 外資',MAC&&MAC.fx_line&&MAC.fx_line.slice(-250),MAC&&MAC.daily?.qfii,'美元兌台幣','外資持股比率 %','美元兌台幣往下代表台幣升值，常伴隨外資買進。')}
   ${dual('美債殖利率 ＋ 科技股',MAC&&MAC.ust10_line&&MAC.ust10_line.slice(-250),MAC&&MAC.daily?.tech,'美債十年 %','科技股股價熱度','利率升高時，高成長的科技股通常比較受壓。')}
-  <p class="mcap msrc">資料：國發會、中央銀行、經濟部統計處、證交所、櫃買中心、美國財政部、World Bank、OECD。只描述現況，不是買賣建議。</p>`;
+  </div><p class="mcap msrc">資料：國發會、中央銀行、經濟部統計處、證交所、櫃買中心、美國財政部、World Bank、OECD。只描述現況，不是買賣建議。</p>`;
 }
-let macOpen=false;
-function renderMac(){const el=figEl&&figEl.querySelector('#mac');if(!el)return;el.hidden=!macOpen;if(macOpen&&!el._done){el.innerHTML=macPanel();el._done=true}}
+
 let zoomed=false,figEl=null,FG=null,raf=0,netKey='',netNodes=[],NB=null,pendingFit=false;
 const has3D=(()=>{try{if(typeof window.ForceGraph3D!=='function')return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
 let use3D=has3D;
@@ -460,7 +458,6 @@ function buildFig(){
   figEl.innerHTML=`${use3D?'<div class="halo" id="halo"></div><div class="g3" id="g3"></div>':'<svg id="g" role="group" aria-label="公司關聯圖"></svg>'}
     <div class="labels" id="lbl"></div>
     <div class="env" id="env"></div>
-    <section class="mac" id="mac" hidden aria-label="大環境"></section>
     <div class="figbar">${D.market?`<button id="heatBtn" type="button" aria-pressed="false">熱度</button>`:''}<button id="zoomBtn" type="button">全圖</button></div>
     <div class="fighint" id="fighint"></div>
     <section class="cp" id="cp" hidden aria-label="公司資訊"></section>`;
@@ -624,14 +621,13 @@ function drawNet(){
 
 function refreshNet(){
   const V=visible();
-  if(use3D&&FG){size3D();data3D(V);style3D();fit3D();if(!raf)raf=requestAnimationFrame(loop)}
+  if(use3D&&FG){size3D();data3D(V);style3D();const fk=netKey+'|'+cur+'|'+zoomed;if(fk!==lastFit){lastFit=fk;fit3D()}if(!raf)raf=requestAnimationFrame(loop)}
   else drawNet();
   figEl.querySelector('#fighint').textContent=hintText(V);
   const hl=V.nodes.includes(cur),zb=figEl.querySelector('#zoomBtn');
   zb.textContent=hl&&zoomed?'全圖':`聚焦${short(byId[cur])}`;zb.hidden=!hl;
   const ev=figEl.querySelector('#env');if(ev&&ev._h!==envHTML()){ev._h=envHTML();ev.innerHTML=ev._h}
   const hb=figEl.querySelector('#heatBtn');if(hb)hb.setAttribute('aria-pressed',heatOn);
-  renderMac();
 }
 function select(id){if(!byId[id])return;cur=id;store.set('cur',id);open=null;zoomed=true;chips();head();mapInfo();refreshNet();cpOpen=true;cpType=null;drawCP()}
 /* company panel: opens when a company is tapped in the graph; right side on wide screens, bottom sheet on phones */
@@ -721,22 +717,26 @@ addEventListener('resize',()=>{if(tab==='map'&&mapMode==='mine')drawPickLines()}
 function mapPanel(){
   if(!figEl)buildFig();
   if(use3D&&!FG){try{init3D()}catch(e){use3D=false;FG=null;if(ro)ro.unobserve(figEl);buildFig()}}
-  const lg=use3D
-    ?Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="${WID[k]*2}" stroke-linecap="round"/></svg>${v}</span>`).join('')
-    :Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="${DASH[k]}" stroke-linecap="round"/></svg>${v}</span>`).join('');
   $('p-map').innerHTML=`<div class="seg" role="group" aria-label="顯示範圍">
       <button data-mm="all" aria-pressed="${mapMode==='all'}">全部公司</button><button data-mm="mine" aria-pressed="${mapMode==='mine'}">自選股</button></div>
   ${mapMode==='mine'?pickRow():''}
   <div id="figslot"></div>
-  ${heatOn&&MKT?`<div class="legend"><span>光暈 冷<span class="hbar"></span>熱</span><span>沒有光暈：暫無資料（美股、未上市）</span>${lg}</div>
-  <p class="muted">光暈代表營收熱度：最新月營收和今年累計營收比去年成長多少，在全部上市櫃公司中的排名（0 到 100）。只描述現況，不是買賣建議。</p>`
-  :`<div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span><span class="dot other"></span> 海外／未上市</span><span>★ 自選股</span>${lg}</div>
-  <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>`}
+  <div id="lgwrap">${legendHTML()}</div>
+  <section class="macro" id="macro">${MAC||MKT?.ndc?macPanel():''}</section>
   <div id="mapinfo"></div>`;
   $('figslot').replaceWith(figEl);
   if(mapMode==='mine'){drawPickLines();requestAnimationFrame(drawPickLines);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawPickLines)}
   if(FG&&FG.resumeAnimation)FG.resumeAnimation();
   mapInfo();refreshNet();drawCP();
+}
+function legendHTML(){
+  const lg=use3D
+    ?Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="${WID[k]*2}" stroke-linecap="round"/></svg>${v}</span>`).join('')
+    :Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="${DASH[k]}" stroke-linecap="round"/></svg>${v}</span>`).join('');
+  return `${heatOn&&MKT?`<div class="legend"><span>光暈 冷<span class="hbar"></span>熱</span><span>沒有光暈：暫無資料（美股、未上市）</span>${lg}</div>
+  <p class="muted">光暈代表營收熱度：最新月營收和今年累計營收比去年成長多少，在全部上市櫃公司中的排名（0 到 100）。只描述現況，不是買賣建議。</p>`
+  :`<div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span><span class="dot other"></span> 海外／未上市</span><span>★ 自選股</span>${lg}</div>
+  <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>`}`;
 }
 
 /* ---------- news: one reading card for every item ---------- */
@@ -980,10 +980,8 @@ document.addEventListener('click',e=>{
   const gb=T.closest('[data-go]');if(gb)return go(gb.dataset.go);
   const nd=T.closest('.n');if(nd)return select(nd.dataset.id);
   const lb=T.closest('.lb');if(lb)return select(lb.dataset.lb);
-  if(T.closest&&T.closest('#macBtn')){macOpen=true;renderMac();return}
-  if(T.id==='macX'||(T.closest&&T.closest('#macX'))){macOpen=false;renderMac();return}
   if(T.closest&&T.closest('#tempBtn')){tempOpen=!tempOpen;refreshNet();return}
-  if(T.id==='heatBtn'){heatOn=!heatOn;store.set('heatOn',heatOn);mapPanel();return}
+  if(T.id==='heatBtn'){heatOn=!heatOn;store.set('heatOn',heatOn);const lw=$('lgwrap');if(lw)lw.innerHTML=legendHTML();refreshNet();return}
   if(T.id==='zoomBtn'){zoomed=!zoomed;refreshNet();return}
   if(T.closest('#star')){const add=!watch.includes(cur);watch=add?[...watch,cur]:watch.filter(x=>x!==cur);if(add)shown.add(cur);saveWatch();
     if(tab==='map'){chips();head();mapMode==='mine'?mapPanel():refreshNet()}else render();return}
