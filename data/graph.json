@@ -1,0 +1,607 @@
+{
+ "_說明": "公司與關係。每條關係都要有 evidence（來源）。level：filing=官方文件（財報、年報、重大訊息），site=公司官網或新聞稿，media=媒體報導（較弱）。market：tw=台股，us=美股。code 留空代表沒有掛牌或我還沒確認。",
+ "companies": [
+  {
+   "id": "2330",
+   "code": "2330",
+   "name": "台積電",
+   "aliases": [
+    "台積電",
+    "台積公司",
+    "TSMC",
+    "台灣積體電路"
+   ],
+   "what": "晶圓代工",
+   "market": "tw"
+  },
+  {
+   "id": "2454",
+   "code": "2454",
+   "name": "聯發科",
+   "aliases": [
+    "聯發科",
+    "聯發科技",
+    "MediaTek"
+   ],
+   "what": "IC 設計（手機 SoC）",
+   "market": "tw"
+  },
+  {
+   "id": "3711",
+   "code": "3711",
+   "name": "日月光投控",
+   "aliases": [
+    "日月光",
+    "日月光投控",
+    "ASE",
+    "矽品"
+   ],
+   "what": "半導體封裝測試",
+   "market": "tw"
+  },
+  {
+   "id": "5347",
+   "code": "5347",
+   "name": "世界先進",
+   "aliases": [
+    "世界先進",
+    "世界先進積體電路",
+    "VIS"
+   ],
+   "what": "晶圓代工（成熟製程）",
+   "market": "tw"
+  },
+  {
+   "id": "3374",
+   "code": "3374",
+   "name": "精材",
+   "aliases": [
+    "精材",
+    "精材科技",
+    "Xintec"
+   ],
+   "what": "晶圓級封裝",
+   "market": "tw"
+  },
+  {
+   "id": "3443",
+   "code": "3443",
+   "name": "創意",
+   "aliases": [
+    "創意電子",
+    "GUC",
+    "創意(3443)"
+   ],
+   "what": "ASIC 設計服務",
+   "market": "tw"
+  },
+  {
+   "id": "6789",
+   "code": "6789",
+   "name": "采鈺",
+   "aliases": [
+    "采鈺",
+    "采鈺科技",
+    "VisEra"
+   ],
+   "what": "影像感測器彩色濾光膜",
+   "market": "tw"
+  },
+  {
+   "id": "3037",
+   "code": "3037",
+   "name": "欣興",
+   "aliases": [
+    "欣興",
+    "欣興電子",
+    "Unimicron"
+   ],
+   "what": "IC 載板",
+   "market": "tw"
+  },
+  {
+   "id": "3189",
+   "code": "3189",
+   "name": "景碩",
+   "aliases": [
+    "景碩",
+    "Kinsus"
+   ],
+   "what": "IC 載板",
+   "market": "tw"
+  },
+  {
+   "id": "3661",
+   "code": "3661",
+   "name": "世芯-KY",
+   "aliases": [
+    "世芯",
+    "世芯-KY",
+    "Alchip"
+   ],
+   "what": "ASIC 設計服務",
+   "market": "tw"
+  },
+  {
+   "id": "6196",
+   "code": "6196",
+   "name": "帆宣",
+   "aliases": [
+    "帆宣"
+   ],
+   "what": "半導體廠務工程、設備",
+   "market": "tw"
+  },
+  {
+   "id": "3583",
+   "code": "3583",
+   "name": "辛耘",
+   "aliases": [
+    "辛耘"
+   ],
+   "what": "半導體設備",
+   "market": "tw"
+  },
+  {
+   "id": "qinyou",
+   "code": "",
+   "name": "勤友企業",
+   "aliases": [
+    "勤友"
+   ],
+   "what": "半導體設備（未上市）",
+   "market": "tw"
+  },
+  {
+   "id": "LRCX",
+   "code": "LRCX",
+   "name": "科林研發",
+   "aliases": [
+    "Lam Research",
+    "科林研發",
+    "LRCX"
+   ],
+   "what": "半導體設備（蝕刻、沉積）",
+   "market": "us"
+  },
+  {
+   "id": "richtek",
+   "code": "",
+   "name": "立錡",
+   "aliases": [
+    "立錡"
+   ],
+   "what": "電源管理 IC（聯發科子公司）",
+   "market": "tw"
+  },
+  {
+   "id": "2317",
+   "code": "2317",
+   "name": "鴻海",
+   "aliases": [
+    "鴻海",
+    "鴻海精密",
+    "Hon Hai",
+    "富士康",
+    "Foxconn"
+   ],
+   "what": "電子代工（EMS）、AI 伺服器",
+   "market": "tw"
+  },
+  {
+   "id": "3231",
+   "code": "3231",
+   "name": "緯創",
+   "aliases": [
+    "緯創",
+    "緯創資通",
+    "Wistron"
+   ],
+   "what": "電子代工（EMS）、AI 伺服器",
+   "market": "tw"
+  },
+  {
+   "id": "2303",
+   "code": "2303",
+   "name": "聯電",
+   "aliases": [
+    "聯電",
+    "聯華電子",
+    "UMC"
+   ],
+   "what": "晶圓代工（成熟製程）",
+   "market": "tw"
+  },
+  {
+   "id": "2449",
+   "code": "2449",
+   "name": "京元電子",
+   "aliases": [
+    "京元電",
+    "京元電子",
+    "KYEC"
+   ],
+   "what": "晶片測試",
+   "market": "tw"
+  },
+  {
+   "id": "NVDA",
+   "code": "NVDA",
+   "name": "輝達",
+   "aliases": [
+    "輝達",
+    "NVIDIA",
+    "Nvidia",
+    "NVDA"
+   ],
+   "what": "GPU、AI 加速器",
+   "market": "us"
+  },
+  {
+   "id": "AMD",
+   "code": "AMD",
+   "name": "超微",
+   "aliases": [
+    "超微",
+    "AMD"
+   ],
+   "what": "CPU、GPU、AI 加速器",
+   "market": "us"
+  },
+  {
+   "id": "AVGO",
+   "code": "AVGO",
+   "name": "博通",
+   "aliases": [
+    "博通",
+    "Broadcom",
+    "AVGO"
+   ],
+   "what": "網通晶片、客製化 AI ASIC",
+   "market": "us"
+  }
+ ],
+ "links": [
+  {
+   "a": "2330",
+   "b": "6789",
+   "label": "台積電持股 67%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "台積電 2025 年報 第八章 關係企業",
+    "url": "https://investor.tsmc.com/static/annualReports/2025/chinese/pdf/2025_tsmc_ar_c_ch8.pdf",
+    "date": "2026",
+    "quote": "采鈺科技 持股 67.25%，彩色濾光膜產品相關研究、設計、開發、製造"
+   }
+  },
+  {
+   "a": "2330",
+   "b": "3374",
+   "label": "台積電持股 41%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "台積電 2025 年第四季合併財報 附註十三（採用權益法之投資）",
+    "url": "https://investor.tsmc.com/sites/ir/financial-report/2025/TSMC%202025Q4%20Consolidated%20Financial%20Statements_C.pdf",
+    "date": "2025-12-31",
+    "quote": "精材科技 持股 41%"
+   }
+  },
+  {
+   "a": "2330",
+   "b": "3443",
+   "label": "台積電持股 35%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "台積電 2025 年第四季合併財報 附註十三（採用權益法之投資）",
+    "url": "https://investor.tsmc.com/sites/ir/financial-report/2025/TSMC%202025Q4%20Consolidated%20Financial%20Statements_C.pdf",
+    "date": "2025-12-31",
+    "quote": "創意電子 持股 35%；另列於台積電 3DFabric 聯盟設計夥伴"
+   }
+  },
+  {
+   "a": "2330",
+   "b": "5347",
+   "label": "台積電持股 28%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "台積電 2025 年第四季合併財報 附註十三（採用權益法之投資）",
+    "url": "https://investor.tsmc.com/sites/ir/financial-report/2025/TSMC%202025Q4%20Consolidated%20Financial%20Statements_C.pdf",
+    "date": "2025-12-31",
+    "quote": "世界先進積體電路 持股 28%"
+   }
+  },
+  {
+   "a": "2330",
+   "b": "2454",
+   "label": "晶圓代工客戶",
+   "type": "客戶",
+   "level": "site",
+   "evidence": {
+    "source": "台積電與聯發科共同新聞稿",
+    "url": "https://pr.tsmc.com/english/news/3058",
+    "date": "2023-09-07",
+    "quote": "聯發科首顆採用台積電 3 奈米製程的晶片開發成功，2024 年量產"
+   },
+   "cust": "2454"
+  },
+  {
+   "a": "2330",
+   "b": "3711",
+   "label": "3DFabric 聯盟（封測）",
+   "type": "合作夥伴",
+   "level": "site",
+   "evidence": {
+    "source": "台積電官網 3DFabric 聯盟名單（封測類）",
+    "url": "https://www.tsmc.com/chinese/dedicatedFoundry/oip/3dfabric_alliance",
+    "date": "2026-12 查閱",
+    "quote": "封測夥伴：日月光集團、矽品精密（同屬日月光投控）"
+   }
+  },
+  {
+   "a": "2330",
+   "b": "3037",
+   "label": "3DFabric 聯盟（載板）",
+   "type": "合作夥伴",
+   "level": "site",
+   "evidence": {
+    "source": "台積電官網 3DFabric 聯盟名單（載板類）",
+    "url": "https://www.tsmc.com/chinese/dedicatedFoundry/oip/3dfabric_alliance",
+    "date": "2026-12 查閱",
+    "quote": "載板夥伴：欣興電子"
+   }
+  },
+  {
+   "a": "2330",
+   "b": "3189",
+   "label": "3DFabric 聯盟（載板）",
+   "type": "合作夥伴",
+   "level": "site",
+   "evidence": {
+    "source": "台積電官網 3DFabric 聯盟名單（載板類）",
+    "url": "https://www.tsmc.com/chinese/dedicatedFoundry/oip/3dfabric_alliance",
+    "date": "2026-12 查閱",
+    "quote": "載板夥伴：景碩"
+   }
+  },
+  {
+   "a": "2330",
+   "b": "3661",
+   "label": "3DFabric 聯盟（設計服務）",
+   "type": "合作夥伴",
+   "level": "site",
+   "evidence": {
+    "source": "台積電官網 3DFabric 聯盟名單（設計服務類）",
+    "url": "https://www.tsmc.com/chinese/dedicatedFoundry/oip/3dfabric_alliance",
+    "date": "2026-12 查閱",
+    "quote": "設計服務夥伴：世芯（Alchip）"
+   }
+  },
+  {
+   "a": "6196",
+   "b": "2330",
+   "label": "主要客戶（媒體報導）",
+   "type": "客戶",
+   "level": "media",
+   "evidence": {
+    "source": "經濟日報",
+    "url": "https://money.udn.com/money/story/5607/9763808",
+    "date": "2026-09-18",
+    "quote": "帆宣主要客戶為台積電、ASML、應用材料、美光、日月光等（報導內容，非公司公告）"
+   },
+   "cust": "2330"
+  },
+  {
+   "a": "3583",
+   "b": "3711",
+   "label": "矽品購置設備 12.7 億元",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "日月光投控 重大訊息（代子公司矽品公告取得機器設備）",
+    "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
+    "date": "2026-12-10",
+    "quote": "交易相對人：辛耘企業；交易總金額 NTD 1,271,647,000 元"
+   }
+  },
+  {
+   "a": "qinyou",
+   "b": "3711",
+   "label": "矽品購置設備 10.2 億元",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "日月光投控 重大訊息（代子公司矽品公告取得機器設備）",
+    "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
+    "date": "2026-12-10",
+    "quote": "交易相對人：勤友企業；交易總金額 NTD 1,023,024,543 元"
+   }
+  },
+  {
+   "a": "LRCX",
+   "b": "3711",
+   "label": "日月光購置設備 10.7 億元",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "日月光投控 重大訊息（代子公司日月光半導體公告取得機器設備）",
+    "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
+    "date": "2026-12-10",
+    "quote": "交易相對人：Lam Research International；累計交易總金額 新台幣 1,068,203 仟元"
+   }
+  },
+  {
+   "a": "2454",
+   "b": "richtek",
+   "label": "重要子公司",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "聯發科 重大訊息（代重要子公司立錡公告）",
+    "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
+    "date": "2026-12-10",
+    "quote": "代重要子公司立錡科技股份有限公司公告董事會決議分派股利"
+   }
+  },
+  {
+   "a": "NVDA",
+   "b": "2330",
+   "label": "晶圓代工",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "輝達 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+    "date": "2026-01-25 年度",
+    "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC（輝達用台積電等晶圓廠生產）"
+   },
+   "cust": "NVDA"
+  },
+  {
+   "a": "NVDA",
+   "b": "2317",
+   "label": "代工組裝",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "輝達 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+    "date": "2026-01-25 年度",
+    "quote": "contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation（代工廠包括鴻海、緯創）"
+   },
+   "cust": "NVDA"
+  },
+  {
+   "a": "NVDA",
+   "b": "3231",
+   "label": "代工組裝",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "輝達 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+    "date": "2026-01-25 年度",
+    "quote": "contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation（代工廠包括鴻海、緯創）"
+   },
+   "cust": "NVDA"
+  },
+  {
+   "a": "AMD",
+   "b": "2330",
+   "label": "7 奈米以下晶圓全數代工",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "超微 2025 年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000018/amd-20251227.htm",
+    "date": "2025-12-27 年度",
+    "quote": "We rely on Taiwan Semiconductor Manufacturing Company Limited (TSMC) for the production of all wafers（7 奈米以下的處理器和顯示晶片全靠台積電）"
+   },
+   "cust": "AMD"
+  },
+  {
+   "a": "AMD",
+   "b": "2303",
+   "label": "晶圓代工（部分）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "超微 2025 年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000018/amd-20251227.htm",
+    "date": "2025-12-27 年度",
+    "quote": "we utilize TSMC, United Microelectronics Corporation (UMC) and Samsung Electronics Co., Ltd.（可程式邏輯晶片用台積電、聯電、三星）"
+   },
+   "cust": "AMD"
+  },
+  {
+   "a": "AMD",
+   "b": "3711",
+   "label": "封裝測試（矽品）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "超微 2025 年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000018/amd-20251227.htm",
+    "date": "2025-12-27 年度",
+    "quote": "Siliconware Precision Industries Ltd. (SPIL) and King Yuan Electronics Company (KYEC)（矽品、京元電負責封裝測試；矽品屬日月光投控）"
+   },
+   "cust": "AMD"
+  },
+  {
+   "a": "AMD",
+   "b": "2449",
+   "label": "晶片測試",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "超微 2025 年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000018/amd-20251227.htm",
+    "date": "2025-12-27 年度",
+    "quote": "Siliconware Precision Industries Ltd. (SPIL) and King Yuan Electronics Company (KYEC)（矽品、京元電負責封裝測試）"
+   },
+   "cust": "AMD"
+  },
+  {
+   "a": "AVGO",
+   "b": "2330",
+   "label": "約 95% 晶圓代工",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "博通 2025 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/avgo-20251102.htm",
+    "date": "2025-11-02 年度",
+    "quote": "approximately 95% of the wafers manufactured by our CMs were produced by TSMC（約 95% 的晶圓由台積電生產）"
+   },
+   "cust": "AVGO"
+  },
+  {
+   "a": "AVGO",
+   "b": "3711",
+   "label": "封裝測試（日月光、矽品）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "博通 2025 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/avgo-20251102.htm",
+    "date": "2025-11-02 年度",
+    "quote": "Advanced Semiconductor Engineering, Inc., ... Siliconware Precision Industries Co., Ltd.（封裝測試代工包括日月光、矽品）"
+   },
+   "cust": "AVGO"
+  },
+  {
+   "a": "AVGO",
+   "b": "2317",
+   "label": "封裝測試（鴻海集團）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "博通 2025 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/avgo-20251102.htm",
+    "date": "2025-11-02 年度",
+    "quote": "Foxconn Technology Group（封裝測試代工包括富士康科技集團，即鴻海集團）"
+   },
+   "cust": "AVGO"
+  },
+  {
+   "a": "LRCX",
+   "b": "2330",
+   "label": "主要客戶",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "科林研發 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000707549/000070754926000037/lrcx-20260628.htm",
+    "date": "2026-06-28 年度",
+    "quote": "most significant customers ... and Taiwan Semiconductor Manufacturing Company（台積電名列最重要的客戶之一）"
+   }
+  }
+ ],
+ "notes": {
+  "2330": "台積電年報僅揭露「甲客戶 19%、乙客戶 17%」（2025 年），未具名；主要供應商亦以代號表示。官方申報可佐證者多為持股關係，客戶與供應商關係以公司新聞稿或交易公告佐證。",
+  "NVDA": "美國 10-K 直接揭露主要供應商名稱，台美跨市場關聯多可由官方申報佐證。"
+ }
+}

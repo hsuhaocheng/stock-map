@@ -1,0 +1,107 @@
+{
+ "_說明": "資料來源登記表。每個來源一筆，enabled 改成 false 就停用，加一筆就多一個來源。tier 越小越可靠：1 官方公告、2 通訊社、3 主要媒體（經彙整）。",
+ "sources": [
+  {
+   "id": "twse_material",
+   "name": "證交所開放資料：上市公司每日重大訊息",
+   "short": "官方公告",
+   "kind": "twse_openapi",
+   "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
+   "tier": 1,
+   "license": "政府資料開放授權條款第1版（可免費使用，需註明出處）",
+   "terms_url": "https://data.gov.tw/license",
+   "verified": "2026-12-11 讀取成功，134 筆，欄位：公司代號、公司名稱、發言日期、主旨、說明",
+   "enabled": true
+  },
+  {
+   "id": "tpex_material",
+   "name": "櫃買中心開放資料：上櫃公司每日重大訊息",
+   "short": "官方公告",
+   "kind": "tpex_openapi",
+   "url": "",
+   "tier": 1,
+   "license": "政府資料開放授權條款第1版",
+   "terms_url": "https://data.gov.tw/license",
+   "verified": "資料集已上架政府資料開放平臺；API 路徑待確認，停用",
+   "enabled": false
+  },
+  {
+   "id": "cna_finance",
+   "name": "中央社 財經新聞 RSS",
+   "short": "中央社",
+   "kind": "rss",
+   "url": "https://feeds.feedburner.com/rsscna/finance",
+   "tier": 2,
+   "license": "個人、非營利、非商業用途可用；需標示「中央通訊社」；只提供標題與連結",
+   "terms_url": "https://www.cna.com.tw/about/rss.aspx",
+   "verified": "2026-12-11 讀取成功，最新一則 11:28",
+   "enabled": true
+  },
+  {
+   "id": "cna_tech",
+   "name": "中央社 科技新聞 RSS",
+   "short": "中央社",
+   "kind": "rss",
+   "url": "https://feeds.feedburner.com/rsscna/technology",
+   "tier": 2,
+   "license": "同中央社 RSS 規範",
+   "terms_url": "https://www.cna.com.tw/about/rss.aspx",
+   "verified": "2026-12-11 讀取成功",
+   "enabled": true
+  },
+  {
+   "id": "yahoo_twmarket",
+   "name": "Yahoo股市 台股新聞 RSS",
+   "short": "Yahoo股市",
+   "kind": "rss",
+   "url": "https://tw.stock.yahoo.com/rss?category=tw-market",
+   "tier": 3,
+   "license": "個人、非營利、私人非商業用途免費；需標示「Yahoo股市」；標題中的原始媒體名稱不可修改",
+   "terms_url": "https://tw.stock.yahoo.com/rss-help",
+   "verified": "可讀取；取得版本為 2026-09 存檔，更新頻率待確認",
+   "enabled": true
+  },
+  {
+   "id": "udn_money",
+   "name": "經濟日報 RSS",
+   "short": "經濟日報",
+   "kind": "rss",
+   "url": "https://money.udn.com/rssfeed/news/1001/5591/5612?ch=money",
+   "tier": 3,
+   "license": "未見 RSS 使用規範；版權頁禁止未經同意重製",
+   "terms_url": "https://udn.com/page/topic/495",
+   "verified": "可讀取（2026-11 存檔）；授權不明確，停用",
+   "enabled": false
+  },
+  {
+   "id": "sec_8k",
+   "name": "美國證管會 EDGAR：最新公告（8-K 等）",
+   "short": "美國官方公告",
+   "kind": "sec_atom",
+   "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-K&output=atom",
+   "tier": 1,
+   "license": "美國政府公開資料；每秒 10 次以內，需於識別資訊提供聯絡 email",
+   "terms_url": "https://www.sec.gov/os/accessing-edgar-data",
+   "verified": "抓取規範已確認；需提供聯絡 email，停用",
+   "enabled": false
+  }
+ ],
+ "excluded": [
+  {
+   "name": "證交所／公開資訊觀測站網頁",
+   "reason": "使用條款禁止程式自動下載；改用其授權之政府開放資料"
+  },
+  {
+   "name": "Google 新聞 RSS",
+   "reason": "條款禁止重新排版顯示及程式抓取"
+  },
+  {
+   "name": "MoneyDJ",
+   "reason": "條款禁止爬蟲"
+  },
+  {
+   "name": "鉅亨網",
+   "reason": "無公開 RSS，新聞授權需付費"
+  }
+ ]
+}

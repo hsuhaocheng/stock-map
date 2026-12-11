@@ -1,0 +1,314 @@
+{
+ "generated": "2026-12-11T13:22+08:00",
+ "mode": "fixtures",
+ "sources": [
+  {
+   "source": "twse_material",
+   "ok": true,
+   "count": 7
+  },
+  {
+   "source": "cna_finance",
+   "ok": true,
+   "count": 10
+  },
+  {
+   "source": "cna_tech",
+   "ok": true,
+   "count": 3
+  },
+  {
+   "source": "yahoo_twmarket",
+   "ok": true,
+   "count": 9
+  }
+ ],
+ "items": [
+  {
+   "title": "台積電ADR市值降至1.68兆美元　排名落居全球第8",
+   "url": "https://www.cna.com.tw/news/afe/202612110058.aspx",
+   "time": "2026-12-11T11:02:00+08:00",
+   "source": "cna_finance",
+   "excerpt": "（中央社記者張建中新竹11日電）台積電美國存託憑證（ADR）下跌16.11美元，跌幅4.73%，收在324.26美元，據統計，台積電ADR市值降至1.68兆美元，排名滑落至全球第8名。",
+   "companies": [
+    "2330"
+   ],
+   "tags": [],
+   "tier": 2
+  },
+  {
+   "title": "台股盤中重挫逾2000點失守37000點　電子權值股領跌",
+   "url": "https://www.cna.com.tw/news/afe/202612110051.aspx",
+   "time": "2026-12-11T10:24:45+08:00",
+   "source": "cna_finance",
+   "excerpt": "（中央社記者何秀玲台北11日電）美股科技股重挫，台股今天開低走低，盤中指數最低為36795.70點，下跌2084.42點，失守37000點大關。台積電下跌110元至2000元，台達電跌幅逾9%，印刷電路板（PCB）、共同封裝光學（CPO）相關個股多檔觸及跌停…",
+   "in_excerpt_only": [
+    "2330"
+   ],
+   "companies": [
+    "2330"
+   ],
+   "tags": [],
+   "tier": 2
+  },
+  {
+   "title": "台股早盤重挫逾1800點險守37000點關卡　台積電跌85元",
+   "url": "https://www.cna.com.tw/news/afe/202612110036.aspx",
+   "time": "2026-12-11T09:16:10+08:00",
+   "source": "cna_finance",
+   "excerpt": "（中央社記者何秀玲台北11日電）美股10日重挫，道瓊工業指數下跌逾1500點，費城半導體指數下挫4.69%。台股今天開低走低，早盤最低下探37066點，重挫逾1800點，權王台積電下跌85元，為2025元。",
+   "companies": [
+    "2330"
+   ],
+   "tags": [],
+   "tier": 2
+  },
+  {
+   "title": "美股費半挫4.69%　投顧：台股留意權值股賣壓與資金輪動",
+   "url": "https://www.cna.com.tw/news/afe/202612110022.aspx",
+   "time": "2026-12-11T07:52:39+08:00",
+   "source": "cna_finance",
+   "excerpt": "（中央社記者何秀玲台北11日電）人工智慧（AI）融資疑慮與升息預期夾擊，美股10日重挫，道瓊工業指數下跌逾1500點，費城半導體指數下挫4.69%，台積電ADR下跌4.73%，台指期夜盤下跌1273點。投顧表示，台股短線恐面臨電子權值股賣壓…",
+   "in_excerpt_only": [
+    "2330"
+   ],
+   "companies": [
+    "2330"
+   ],
+   "tags": [],
+   "tier": 2
+  },
+  {
+   "title": "日月光投控：代子公司日月光半導體製造(股)公司公告向Lam Research International Sdn. Bhd取得供營業用之機器設備",
+   "url": "https://mops.twse.com.tw/",
+   "time": "2026-12-10T17:41:00+08:00",
+   "source": "twse_material",
+   "code": "3711",
+   "counterparty": "Lam Research International Sdn. Bhd",
+   "excerpt": "交易相對人：Lam Research International Sdn. Bhd；累計交易總金額計：新台幣1,068,203仟元(未稅)。",
+   "companies": [
+    "3711",
+    "LRCX"
+   ],
+   "tags": [],
+   "tier": 1
+  },
+  {
+   "title": "日月光投控：代子公司矽品精密工業(股)公司公告取得營業用機器設備達十億元（交易對象：辛耘企業股份有限公司）",
+   "url": "https://mops.twse.com.tw/",
+   "time": "2026-12-10T17:39:00+08:00",
+   "source": "twse_material",
+   "code": "3711",
+   "counterparty": "辛耘企業股份有限公司",
+   "excerpt": "交易相對人：辛耘企業股份有限公司；交易總金額：NTD 1,271,647,000元。",
+   "companies": [
+    "3711",
+    "3583"
+   ],
+   "tags": [],
+   "tier": 1
+  },
+  {
+   "title": "日月光投控：代子公司矽品精密工業(股)公司公告取得營業用機器設備達十億元（交易對象：勤友企業股份有限公司）",
+   "url": "https://mops.twse.com.tw/",
+   "time": "2026-12-10T17:39:00+08:00",
+   "source": "twse_material",
+   "code": "3711",
+   "counterparty": "勤友企業股份有限公司",
+   "excerpt": "交易相對人：勤友企業股份有限公司；交易總金額：NTD 1,023,024,543元。",
+   "companies": [
+    "3711",
+    "qinyou"
+   ],
+   "tags": [],
+   "tier": 1
+  },
+  {
+   "title": "台積電：台積公司2026年11月營收報告",
+   "url": "https://mops.twse.com.tw/",
+   "time": "2026-12-10T13:53:00+08:00",
+   "source": "twse_material",
+   "code": "2330",
+   "counterparty": "",
+   "excerpt": "台灣積體電路製造股份有限公司今（10）日公佈2026年11月營收報告。",
+   "companies": [
+    "2330"
+   ],
+   "tags": [],
+   "tier": 1
+  },
+  {
+   "title": "輝達：未見駭客掌握客戶員工資料　外洩資訊多來自供應商",
+   "url": "https://www.cna.com.tw/news/aopl/202612100093.aspx",
+   "time": "2026-12-10T12:08:49+08:00",
+   "source": "cna_tech",
+   "excerpt": "",
+   "companies": [
+    "NVDA"
+   ],
+   "tags": [],
+   "tier": 2
+  },
+  {
+   "title": "聯發科：聯發科技115年11月份自結合併營收淨額公告",
+   "url": "https://mops.twse.com.tw/",
+   "time": "2026-12-10T00:00:00+08:00",
+   "source": "twse_material",
+   "code": "2454",
+   "counterparty": "",
+   "excerpt": "",
+   "companies": [
+    "2454"
+   ],
+   "tags": [],
+   "tier": 1
+  },
+  {
+   "title": "聯發科：代重要子公司立錡科技股份有限公司公告董事會決議分派股利",
+   "url": "https://mops.twse.com.tw/",
+   "time": "2026-12-10T00:00:00+08:00",
+   "source": "twse_material",
+   "code": "2454",
+   "counterparty": "",
+   "excerpt": "",
+   "companies": [
+    "2454",
+    "richtek"
+   ],
+   "tags": [],
+   "tier": 1
+  },
+  {
+   "title": "投資3萬變6萬？台積電股價潛力驚人　外媒看好2029年有望翻倍",
+   "url": "https://tw.stock.yahoo.com/news/%E6%8A%95%E8%B3%873%E8%90%AC%E8%AE%8A6%E8%90%AC-%E5%8F%B0%E7%A9%8D%E9%9B%BB%E8%82%A1%E5%83%B9%E6%BD%9B%E5%8A%9B%E9%A9%9A%E4%BA%BA-%E5%A4%96%E5%AA%92%E7%9C%8B%E5%A5%BD2029%E5%B9%B4%E6%9C%89%E6%9C%9B%E7%BF%BB%E5%80%8D-224000633.html",
+   "time": "2026-09-20T06:40:00+08:00",
+   "source": "yahoo_twmarket",
+   "excerpt": "",
+   "companies": [
+    "2330"
+   ],
+   "tags": [
+    "聳動標題"
+   ],
+   "tier": 3
+  },
+  {
+   "title": "拿3萬買台積電可賺多少？外媒預測2029年底驚人價值",
+   "url": "https://tw.news.yahoo.com/%E6%8B%BF3%E8%90%AC%E8%B2%B7%E5%8F%B0%E7%A9%8D%E9%9B%BB%E5%8F%AF%E8%B3%BA%E5%A4%9A%E5%B0%91-%E5%A4%96%E5%AA%92%E9%A0%90%E6%B8%AC2029%E5%B9%B4%E5%BA%95%E9%A9%9A%E4%BA%BA%E5%83%B9%E5%80%BC-223200544.html",
+   "time": "2026-09-20T06:32:00+08:00",
+   "source": "yahoo_twmarket",
+   "excerpt": "",
+   "companies": [
+    "2330"
+   ],
+   "tags": [
+    "聳動標題"
+   ],
+   "tier": 3
+  },
+  {
+   "title": "分析｜先進封裝爭霸戰！英特爾大搶單　台積電CoWoS看好穩坐主流至2028",
+   "url": "https://tw.stock.yahoo.com/news/%E5%88%86%E6%9E%90-%E5%85%88%E9%80%B2%E5%B0%81%E8%A3%9D%E7%88%AD%E9%9C%B8%E6%88%B0-%E8%8B%B1%E7%89%B9%E7%88%BE%E5%A4%A7%E6%90%B6%E5%96%AE-%E5%8F%B0%E7%A9%8D%E9%9B%BBcowos%E7%9C%8B%E5%A5%BD%E7%A9%A9%E5%9D%90%E4%B8%BB%E6%B5%81%E8%87%B32028-015900573.html",
+   "time": "2026-09-19T17:45:00+08:00",
+   "source": "yahoo_twmarket",
+   "excerpt": "",
+   "companies": [
+    "2330"
+   ],
+   "tags": [],
+   "tier": 3
+  },
+  {
+   "title": "英特爾搶單也撼動不了？台積電CoWoS-L主流地位看到2028年　日月光、欣興、家登同步沾光",
+   "url": "https://tw.stock.yahoo.com/news/%E8%8B%B1%E7%89%B9%E7%88%BE%E6%90%B6%E5%96%AE%E4%B9%9F%E6%92%BC%E5%8B%95%E4%B8%8D%E4%BA%86-%E5%8F%B0%E7%A9%8D%E9%9B%BBcowos-l%E4%B8%BB%E6%B5%81%E5%9C%B0%E4%BD%8D%E7%9C%8B%E5%88%B02028%E5%B9%B4-%E6%97%A5%E6%9C%88%E5%85%89-%E6%AC%A3%E8%88%88-082400376.html",
+   "time": "2026-09-19T16:24:00+08:00",
+   "source": "yahoo_twmarket",
+   "excerpt": "",
+   "companies": [
+    "2330",
+    "3711",
+    "3037"
+   ],
+   "tags": [],
+   "tier": 3
+  },
+  {
+   "title": "台積電、美光砸錢擴廠停不下來！訂單一路看到2028年　7檔廠務工程股吃大補丸",
+   "url": "https://tw.stock.yahoo.com/news/%E5%8F%B0%E7%A9%8D%E9%9B%BB-%E7%BE%8E%E5%85%89%E7%A0%B8%E9%8C%A2%E6%93%B4%E5%BB%A0%E5%81%9C%E4%B8%8D%E4%B8%8B%E4%BE%86-%E8%A8%82%E5%96%AE-%E8%B7%AF%E7%9C%8B%E5%88%B02028%E5%B9%B4-7%E6%AA%94%E5%BB%A0%E5%8B%99%E5%B7%A5%E7%A8%8B%E8%82%A1%E5%90%83%E5%A4%A7%E8%A3%9C%E4%B8%B8-052500767.html",
+   "time": "2026-09-19T13:25:00+08:00",
+   "source": "yahoo_twmarket",
+   "excerpt": "",
+   "companies": [
+    "2330"
+   ],
+   "tags": [
+    "聳動標題"
+   ],
+   "tier": 3
+  },
+  {
+   "title": "狠甩三星！台積電2奈米再奪聯發科大單 韓媒認了：產能良率佔絕對優勢",
+   "url": "https://tw.stock.yahoo.com/news/%E7%8B%A0%E7%94%A9%E4%B8%89%E6%98%9F-%E5%8F%B0%E7%A9%8D%E9%9B%BB2%E5%A5%88%E7%B1%B3%E5%86%8D%E5%A5%AA%E8%81%AF%E7%99%BC%E7%A7%91%E5%A4%A7%E5%96%AE-%E9%9F%93%E5%AA%92%E8%AA%8D%E4%BA%86-%E7%94%A2%E8%83%BD%E8%89%AF%E7%8E%87%E4%BD%94%E7%B5%95%E5%B0%8D%E5%84%AA%E5%8B%A2-034500130.html",
+   "time": "2026-09-19T11:45:00+08:00",
+   "source": "yahoo_twmarket",
+   "excerpt": "",
+   "companies": [
+    "2330",
+    "2454"
+   ],
+   "tags": [
+    "聳動標題"
+   ],
+   "tier": 3
+  },
+  {
+   "title": "台積電CoWoS-L遇強敵？英特爾EMIB-T搶攻AI封裝　集邦揭關鍵優勢",
+   "url": "https://tw.news.yahoo.com/%E5%8F%B0%E7%A9%8D%E9%9B%BBcowos-l%E9%81%87%E5%BC%B7%E6%95%B5-%E8%8B%B1%E7%89%B9%E7%88%BEemib-t%E6%90%B6%E6%94%BBai%E5%B0%81%E8%A3%9D-%E9%9B%86%E9%82%A6%E6%8F%AD%E9%97%9C%E9%8D%B5%E5%84%AA%E5%8B%A2-000500893.html",
+   "time": "2026-09-19T08:05:00+08:00",
+   "source": "yahoo_twmarket",
+   "excerpt": "",
+   "companies": [
+    "2330"
+   ],
+   "tags": [],
+   "tier": 3
+  },
+  {
+   "title": "台積電ADR18日上漲4.41美元漲幅1.02%折台股2765.2元",
+   "url": "https://tw.stock.yahoo.com/news/%E5%8F%B0%E7%A9%8D%E9%9B%BBadr18%E6%97%A5%E4%B8%8A%E6%BC%B24-41%E7%BE%8E%E5%85%83%E6%BC%B21-02-%E6%8A%98%E5%8F%B0%E8%82%A12765-2%E5%85%83-215649534.html",
+   "time": "2026-09-19T05:56:49+08:00",
+   "source": "yahoo_twmarket",
+   "excerpt": "",
+   "companies": [
+    "2330"
+   ],
+   "tags": [
+    "行情快訊"
+   ],
+   "tier": 3
+  }
+ ],
+ "link_candidates": [
+  {
+   "company": "3711",
+   "counterparty": "辛耘企業股份有限公司",
+   "title": "日月光投控：代子公司矽品精密工業(股)公司公告取得營業用機器設備達十億元（交易對象：辛耘企業股份有限公司）",
+   "time": "2026-12-10T17:39:00+08:00",
+   "in_graph": true
+  },
+  {
+   "company": "3711",
+   "counterparty": "勤友企業股份有限公司",
+   "title": "日月光投控：代子公司矽品精密工業(股)公司公告取得營業用機器設備達十億元（交易對象：勤友企業股份有限公司）",
+   "time": "2026-12-10T17:39:00+08:00",
+   "in_graph": true
+  },
+  {
+   "company": "3711",
+   "counterparty": "Lam Research International Sdn. Bhd",
+   "title": "日月光投控：代子公司日月光半導體製造(股)公司公告向Lam Research International Sdn. Bhd取得供營業用之機器設備",
+   "time": "2026-12-10T17:41:00+08:00",
+   "in_graph": true
+  }
+ ]
+}

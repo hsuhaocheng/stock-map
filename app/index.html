@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>產業關聯圖譜</title>
+<meta name="claude:search" content="台股、美股產業關聯圖譜。3D 關聯圖呈現供應鏈、持股、客戶關係，每條關聯附官方申報或出處；自選股、新聞摘要卡（過濾聳動標題）。大字、淺灰介面。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, plain, large; a helper for an older reader, not a trading screen
+   IDEA a quiet data studio: grey paper, black ink, a network you can turn in 3D
+   PICTURE light grey app with a left menu, one big rounded panel, big bold names, small grey captions, stat tiles
+   COLOUR page #d4d4d4 (reference grey about 10 points darker, easier on the eyes), panels #e3e3e3, ink #0a0a0a,
+          black pills for the main action; companies: Taiwan black, US deep orange
+   TYPE Noto Sans TC: 900 for names, 700 for titles, 19px body
+   LAYOUT sidebar menu (top bar on phones), search, my-stocks pills, hero with stats, map, cards */
+:root{color-scheme:light;--bg:#d4d4d4;--panel:#e3e3e3;--card:#ebebeb;--ink:#0a0a0a;--soft:#4a4a4a;--rule:#bdbdbd;
+  --teal:#0a0a0a;--tealbg:#d9d9d9;--warn:#9a3412;--fig:#cdcdcd;--tw:#141414;--us:#c2410c;--edge:#7a7a7a;--lbl:#0a0a0a;--r:26px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;max-width:1240px;margin:0 auto;padding:18px}
+.side{position:sticky;top:18px;align-self:start;background:var(--panel);border-radius:var(--r);padding:22px 14px;min-height:calc(100vh - 36px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:21px;padding:0 10px 22px;letter-spacing:.02em}
+.mark{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,var(--ink) 0 3px,transparent 3.5px),repeating-conic-gradient(var(--ink) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 60%,transparent 62%);mask:radial-gradient(circle,#000 60%,transparent 62%)}
+.main{background:var(--panel);border-radius:var(--r);padding:26px clamp(16px,3vw,40px) 40px}
+h1,h2,h3{font-weight:800;letter-spacing:-.01em}
+h2{font-size:26px;margin:28px 0 10px}
+a{color:var(--ink)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.tabs{display:flex;flex-direction:column;gap:6px}
+.tabs button{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 14px;border:0;border-radius:16px;background:transparent;font-size:19px;cursor:pointer;color:var(--soft);text-align:left;position:relative}
+.tabs button svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
+.tabs button[aria-selected=true]::before{content:"";position:absolute;left:-8px;width:6px;height:6px;background:var(--ink)}
+.search{display:flex;gap:10px}
+.search input{flex:1;font-size:20px;padding:13px 20px;border:0;border-radius:999px;background:var(--card)}
+.mine{margin:16px 0 6px}
+.lab{font-size:15px;color:var(--soft);margin-bottom:8px;letter-spacing:.08em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--rule);background:transparent;border-radius:999px;padding:6px 16px;min-height:48px;cursor:pointer;font-size:19px;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#f2f2f2;font-weight:700}
+.chip[aria-pressed=true] .dot.tw{background:#f2f2f2}
+.dot{width:11px;height:11px;display:inline-block;flex:none;border-radius:2px}
+.dot.tw{background:var(--tw)}.dot.us{background:var(--us)}
+.co{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:end;margin:22px 0 10px}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--ink);border-radius:999px;padding:2px 14px;font-size:15px;font-weight:700;letter-spacing:.06em}
+.co h2{font-size:clamp(40px,7vw,64px);line-height:1.05;margin:12px 0 8px;font-weight:900;letter-spacing:-.02em}
+.co .lead{margin:0 0 16px;color:var(--soft);font-size:19px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-radius:22px;padding:16px 6px}
+.stat{padding:0 14px;border-left:1px solid var(--rule)}.stat:first-child{border-left:0}
+.stat b{display:block;font-size:clamp(30px,4.4vw,44px);font-weight:900;line-height:1.1}
+.stat span{font-size:15px;color:var(--soft);line-height:1.35;display:block;margin-top:4px}
+.tabs-m{display:none}
+.pick{background:var(--card);border-radius:20px;padding:14px 16px;margin:0 0 14px}
+.pk{display:inline-flex;align-items:center;border:1.5px solid var(--rule);border-radius:999px;overflow:hidden}
+.pk.on{background:var(--ink);border-color:var(--ink);color:#f2f2f2}
+.pkb,.pkx{border:0;background:transparent;color:inherit;font-size:19px;min-height:48px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.pkb{padding:4px 6px 4px 14px;font-weight:700}.pkx{padding:4px 14px 4px 8px;font-size:22px;opacity:.7}
+.pk .ck{width:16px;display:inline-block;text-align:center}
+.pk.on .dot.tw{background:#f2f2f2}
+.link{border:0;background:none;padding:6px 4px;min-height:44px;font-size:17px;text-decoration:underline;cursor:pointer;color:var(--soft)}
+.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;margin:6px 0 14px;flex-wrap:wrap;gap:4px}
+.seg button{min-height:46px;padding:6px 20px;border:0;border-radius:999px;background:transparent;font-weight:700;cursor:pointer;font-size:18px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#f2f2f2}
+.fig{position:relative;height:clamp(400px,66vw,620px);border-radius:22px;background-color:var(--fig);background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);background-size:56px 56px;overflow:hidden;touch-action:manipulation}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vp{transform-origin:0 0}
+@media(prefers-reduced-motion:no-preference){#vp{transition:transform .55s ease}.n,.e{transition:opacity .3s}}
+.n{cursor:pointer}.n text{fill:var(--lbl);paint-order:stroke;stroke:var(--fig);stroke-linejoin:round}
+.g3{position:absolute;inset:0}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;color:#3a3a3a;font-size:15px;line-height:1.3;text-align:center;white-space:nowrap;text-shadow:0 0 3px var(--fig),0 0 6px var(--fig),0 0 10px var(--fig);padding:0 4px}
+.lb.nb{color:var(--ink);font-size:18px;font-weight:700}.lb.cur{color:var(--ink);font-size:22px;font-weight:900}
+.lb small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+.figbar{position:absolute;right:12px;top:12px;display:flex;gap:8px;z-index:1}
+.figbar button{min-height:44px;padding:4px 16px;border-radius:999px;border:0;background:var(--ink);color:#f2f2f2;font-size:16px;font-weight:700;cursor:pointer}
+.fighint{position:absolute;left:14px;bottom:12px;right:14px;color:var(--soft);font-size:15px;pointer-events:none;text-shadow:0 0 4px var(--fig)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px;color:var(--soft);margin:12px 4px;align-items:center}
+.legend svg{vertical-align:middle;margin-right:6px}
+.note{background:var(--card);border-radius:18px;padding:14px 18px;margin:14px 0;font-size:17px}
+.list{display:grid;gap:12px;margin-top:12px}
+.card{border-radius:20px;padding:18px 20px;background:var(--card)}
+.card h3{margin:0 0 4px;font-size:22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card .rel{font-weight:700}
+.card .ev{font-size:16px;color:var(--soft);margin:6px 0}
+blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--ink);font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{min-height:48px;padding:8px 20px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:10px;font-size:18px}
+.btn.solid{background:var(--ink);color:#f2f2f2}
+.btn .arr{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f2f2f2;color:var(--ink);font-size:16px;margin-right:-10px}
+.lv{font-size:14px;padding:1px 10px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap;font-weight:700}
+.lv-filing{color:var(--ink)}.lv-site{color:var(--soft)}.lv-media{color:var(--warn)}
+.nc{border-radius:20px;background:var(--card);margin-bottom:10px}
+.nc>button{all:unset;box-sizing:border-box;display:block;width:100%;padding:16px 20px;cursor:pointer;border-radius:20px}
+.nc>button:focus-visible{outline:3px solid var(--ink)}
+.nc .t{font-size:21px;line-height:1.45;font-weight:700;display:block}
+.nc.read .t{color:var(--soft);font-weight:500}
+.nc .body{border-top:1px solid var(--rule);padding:14px 20px 18px}
+.nc .ex{font-size:19px;margin:0 0 8px;white-space:pre-line}
+.nc .exs{font-size:15px;color:var(--soft)}
+.meta{font-size:16px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;align-items:center}
+.why{font-size:16px;color:var(--ink);margin-top:4px;display:block}
+.why::before{content:"";display:inline-block;width:6px;height:6px;background:var(--ink);margin-right:8px;vertical-align:middle}
+.src{font-weight:700;color:var(--ink)}
+.toggle{display:flex;gap:12px;align-items:center;min-height:48px;font-size:18px}
+.toggle input{width:26px;height:26px;accent-color:var(--ink)}
+.muted{color:var(--soft);font-size:16px}
+.stamp{font-size:15px;color:var(--soft);margin-top:30px;border-top:1px solid var(--rule);padding-top:12px}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}
+  .side{position:sticky;top:0;z-index:5;min-height:0;padding:8px;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.08)}
+  .brand{display:none}
+  .tabs{flex-direction:row;gap:4px}
+  .tabs button{flex:1;flex-direction:column;gap:2px;min-height:58px;padding:6px 2px;font-size:16px;text-align:center;border-radius:14px}
+  .tabs button[aria-selected=true]::before{display:none}
+  .main{padding:20px 14px 30px;border-radius:20px}
+  .co{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){body{font-size:18px}.stat span{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>產業關聯圖譜</div>
+    <nav class="tabs" role="tablist" aria-label="頁面">
+      <button role="tab" id="t-map" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><circle cx="5" cy="18" r="2"/><path d="M6.2 7.2l3.8 3.3M17.8 6.3l-3.9 4M16.4 17.6l-2.6-3.6M6.8 16.9l3.3-3.2"/></svg><span>關聯圖</span></button>
+      <button role="tab" id="t-news" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="15" height="16" rx="2"/><path d="M18 8h3v10a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/></svg><span>新聞</span></button>
+      <button role="tab" id="t-src" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h6"/></svg><span>資料來源</span></button>
+    </nav>
+  </aside>
+  <main class="main">
+    <h1 hidden>產業關聯圖譜</h1>
+    <form class="search" id="f"><input id="q" type="search" placeholder="代號或名稱：2330、台積電、NVDA" aria-label="搜尋個股" autocomplete="off"></form>
+    <div class="mine"><div class="lab">自選股</div><div class="chips" id="chips"></div></div>
+    <div class="co" id="co"></div>
+    <section id="p-map"></section>
+    <section id="p-news" hidden></section>
+    <section id="p-src" hidden></section>
+    <p class="stamp" id="stamp"></p>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.2/dist/3d-force-graph.min.js"></script>
+<script>window.APPDATA=/*DATA*/null;</script>
+<script>
+{
+const D=window.APPDATA||{};
+const G=D.graph,N=D.news,S=D.sources;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const byId=Object.fromEntries(G.companies.map(c=>[c.id,c]));
+const srcById=Object.fromEntries(S.sources.map(s=>[s.id,s]));
+const LV={filing:'官方申報',site:'公司新聞稿',media:'媒體報導'};
+const DASH={filing:'',site:'9 6',media:'2 6'};
+const MK={tw:'台股',us:'美股'};
+const short=c=>c.name.replace(/ .*/,'');
+let cur=store.get('cur','2330'); if(!byId[cur])cur='2330';
+let tab='map',open=null;
+let watch=store.get('watch',['2330','2454','3711','NVDA','AMD']).filter(id=>byId[id]);
+let mapMode=store.get('mapMode','all');      // all | mine
+let shown=new Set(store.get('shown',watch).filter(id=>watch.includes(id))); // watchlist stocks switched on in 自選股 view
+const saveShown=()=>store.set('shown',[...shown]);
+let newsScope=store.get('newsScope','co');  // co | mine
+let read=new Set(store.get('read',[]));
+let off=new Set(store.get('srcOff',[]));
+let showHype=false,showRelated=store.get('related',true);
+
+function rels(id){return G.links.filter(l=>l.a===id||l.b===id).map(l=>({l,o:l.a===id?l.b:l.a}))}
+function saveWatch(){store.set('watch',watch);shown=new Set([...shown].filter(id=>watch.includes(id)));saveShown()}
+
+/* ---------- header ---------- */
+function chips(){
+  $('chips').innerHTML=watch.length?watch.map(id=>`<button class="chip" data-id="${esc(id)}" aria-pressed="${id===cur}"><span class="dot ${byId[id].market}"></span>${esc(short(byId[id]))}</button>`).join('')
+   :'<span class="muted">尚無自選股。</span>';
+}
+function head(){
+  const c=byId[cur],w=watch.includes(cur),rs=rels(cur);
+  const nOff=rs.filter(r=>r.l.level==='filing').length,nNews=N.items.filter(i=>i.companies.includes(cur)&&!i.tags.length).length;
+  $('co').innerHTML=`<div><span class="pill"><span class="dot ${c.market}"></span>${MK[c.market]}・${esc(c.code||'未上市')}</span>
+    <h2>${esc(c.name)}</h2><p class="lead">${esc(c.what)}</p>
+    <button class="btn${w?'':' solid'}" id="star" aria-pressed="${w}">${w?'★ 已加入自選':'加入自選'}${w?'':'<span class="arr" aria-hidden="true">＋</span>'}</button></div>
+  <div class="stats" aria-label="${esc(c.name)}統計">
+    <div class="stat"><b>${rs.length}</b><span>關聯公司</span></div>
+    <div class="stat"><b>${nOff}</b><span>官方申報佐證</span></div>
+    <div class="stat"><b>${nNews}</b><span>相關新聞</span></div></div>`;
+}
+function go(id,{scroll=true}={}){if(!byId[id])return;cur=id;zoomed=true;open=null;store.set('cur',id);render();if(scroll)window.scrollTo({top:0,behavior:'smooth'})}
+
+/* ---------- network ---------- */
+// Approach follows the reference map (mit-bunny/AI_Influencers_X): a 3D force graph on a dark background,
+// tap a company and the camera moves to it, only its links stay lit, and names are HTML labels drawn only
+// where they fit. That repo has no licence file, so no code is copied from it; the library here is
+// 3d-force-graph (MIT), the plain-JavaScript version of the react-force-graph-3d library it uses.
+// If WebGL or the library is missing (old TV browser, CDN blocked) the flat SVG map below is used instead.
+const COL={tw:'#141414',us:'#c2410c'},DIM='rgba(150,150,150,0.5)',WID={filing:1.8,site:1.1,media:0.6};
+let zoomed=false,figEl=null,FG=null,raf=0,netKey='',netNodes=[],NB=null,pendingFit=false;
+const has3D=(()=>{try{if(typeof window.ForceGraph3D!=='function')return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
+let use3D=has3D;
+function visible(){
+  if(mapMode==='mine'){ // the switched-on watchlist stocks, each with its own related companies
+    const base=new Set(watch.filter(id=>shown.has(id))),links=G.links.filter(l=>base.has(l.a)||base.has(l.b));
+    const ns=new Set(base);links.forEach(l=>{ns.add(l.a);ns.add(l.b)});
+    return{nodes:G.companies.map(c=>c.id).filter(id=>ns.has(id)),links,base}}
+  return{nodes:G.companies.map(c=>c.id),links:G.links,base:new Set()};
+}
+function degMap(V){const d=Object.fromEntries(V.nodes.map(id=>[id,0]));V.links.forEach(l=>{if(l.a in d)d[l.a]++;if(l.b in d)d[l.b]++});return d}
+function focusSet(V){if(!V.nodes.includes(cur))return null;const s=new Set([cur]);V.links.forEach(l=>{if(l.a===cur)s.add(l.b);if(l.b===cur)s.add(l.a)});return s}
+function role(l,o){return({'持股':o===l.b?'轉投資':'法人股東','子公司':o===l.b?'子公司':'母公司','設備供應':o===l.a?'設備供應商':'設備客戶','合作夥伴':'合作夥伴','客戶':o===l.cust?'客戶':'供應商'})[l.type]||l.type}
+function relType(id){const l=G.links.find(l=>(l.a===cur&&l.b===id)||(l.b===cur&&l.a===id));return l?role(l,id):''}
+// Labels: most important first, and a label is skipped if it would overlap one already placed.
+function pickLabels(c){
+  c.sort((a,b)=>b.prio-a.prio);const placed=[],out=new Set();
+  for(const x of c){const r={x0:x.x-x.w/2-4,x1:x.x+x.w/2+4,y0:x.y-2,y1:x.y+x.h+2};
+    if(placed.some(p=>r.x0<p.x1&&r.x1>p.x0&&r.y0<p.y1&&r.y1>p.y0))continue;placed.push(r);out.add(x.id)}
+  return out;
+}
+function labelPrio(id,nb,deg){
+  if(nb){if(id===cur)return 1000;if(nb.has(id))return 500+deg[id];return zoomed?-1:(watch.includes(id)?50:0)+deg[id]}
+  return (watch.includes(id)?50:0)+deg[id];
+}
+function labelBox(id,nb){
+  const big=id===cur&&nb,near=nb&&nb.has(id)&&id!==cur,fs=big?21:near?18:15,name=short(byId[id]),sub=near&&zoomed?relType(id):'';
+  return{fs,name,sub,cls:big?'cur':near?'nb':'far',w:Math.max(name.length*fs,sub.length*13)+10,h:fs*1.3+(sub?17:0)};
+}
+function hintText(V){
+  if(mapMode==='mine'&&!watch.length)return'尚無自選股，請用上方搜尋加入。';
+  if(mapMode==='mine'&&!V.base.size)return'請在上方選擇要顯示的自選股。';
+  if(!V.nodes.includes(cur))return`${short(byId[cur])}不在目前的圖中，點選圖中公司即可查看。`;
+  return use3D?'點選節點顯示關聯。單指旋轉，雙指縮放。':'點選節點顯示關聯。';
+}
+const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!figEl||!figEl.isConnected)return;use3D&&FG?size3D():drawNet()}):null;
+function buildFig(){
+  figEl=document.createElement('div');figEl.className='fig';
+  figEl.innerHTML=`${use3D?'<div class="g3" id="g3"></div>':'<svg id="g" role="group" aria-label="公司關聯圖"></svg>'}
+    <div class="labels" id="lbl"></div>
+    <div class="figbar"><button id="zoomBtn" type="button">全圖</button></div>
+    <div class="fighint" id="fighint"></div>`;
+  if(ro)ro.observe(figEl);
+}
+
+/* 3D view */
+function init3D(){
+  const el=figEl.querySelector('#g3');
+  FG=window.ForceGraph3D({controlType:'orbit'})(el)
+    .backgroundColor('#cdcdcd').showNavInfo(false).nodeLabel('')
+    .nodeRelSize(4).nodeResolution(16).nodeOpacity(0.95).linkOpacity(0.9)
+    .enableNodeDrag(false).warmupTicks(80).cooldownTicks(120)
+    .onNodeClick(n=>select(n.id))
+    .onEngineStop(()=>{if(pendingFit){pendingFit=false;fit3D()}});
+  FG.d3Force('charge').strength(-260);
+  FG.d3Force('link').distance(70);
+  let ns=[];const mk=a=>{for(const n of ns)n.vx+=((n.market==='us'?120:-80)-n.x)*0.03*a};mk.initialize=x=>{ns=x};
+  FG.d3Force('market',mk); // Taiwan companies to one side, US to the other
+}
+function size3D(){const w=figEl.clientWidth,h=figEl.clientHeight;if(w&&h)FG.width(w).height(h)}
+function data3D(V){
+  const k=mapMode+'|'+V.nodes.join(',');if(k===netKey)return;netKey=k;
+  const old=Object.fromEntries(netNodes.map(n=>[n.id,n])),deg=degMap(V);
+  netNodes=V.nodes.map(id=>old[id]?Object.assign(old[id],{deg:deg[id]}):{id,market:byId[id].market,deg:deg[id]});
+  FG.graphData({nodes:netNodes,links:V.links.map(l=>({source:l.a,target:l.b,a:l.a,b:l.b,level:l.level}))});
+  figEl.querySelector('#lbl').innerHTML=netNodes.map(n=>`<span class="lb" data-lb="${esc(n.id)}" style="display:none"></span>`).join('');
+  pendingFit=true;
+}
+function style3D(){
+  const V=visible();NB=focusSet(V);const nb=NB,on=l=>nb&&(l.a===cur||l.b===cur);
+  FG.nodeColor(n=>!nb||nb.has(n.id)?COL[n.market]:DIM)
+    .nodeVal(n=>nb&&n.id===cur?7:(V.base.has(n.id)?4:1)+n.deg*0.5)
+    .linkColor(l=>on(l)?'#111111':nb?'rgba(60,60,60,0.10)':'rgba(60,60,60,0.35)')
+    .linkWidth(l=>on(l)?WID[l.level]:0);
+}
+function fit3D(){
+  if(!FG)return;
+  if(zoomed&&NB&&NB.size>1)FG.zoomToFit(900,80,n=>NB.has(n.id));
+  else if(zoomed&&NB){const n=netNodes.find(x=>x.id===cur);if(n&&n.x!=null)FG.cameraPosition({x:n.x,y:n.y,z:(n.z||0)+180},{x:n.x,y:n.y,z:n.z||0},900)}
+  else FG.zoomToFit(800,30);
+}
+function labels3D(){
+  const W=figEl.clientWidth,H=figEl.clientHeight,deg=Object.fromEntries(netNodes.map(n=>[n.id,n.deg])),c=[];
+  for(const n of netNodes){
+    if(n.x==null)continue;const pr=labelPrio(n.id,NB,deg);if(pr<0)continue;
+    const p=FG.graph2ScreenCoords(n.x,n.y,n.z||0);if(!p||!(p.x>-20&&p.x<W+20&&p.y>-20&&p.y<H))continue;
+    const b=labelBox(n.id,NB);c.push({id:n.id,x:p.x,y:p.y+(b.cls==='cur'?16:11),w:b.w,h:b.h,prio:pr,b});
+  }
+  const show=pickLabels(c),by=Object.fromEntries(c.map(x=>[x.id,x]));
+  for(const sp of figEl.querySelectorAll('.lb')){
+    const x=by[sp.dataset.lb];if(!x||!show.has(x.id)){sp.style.display='none';continue}
+    const h=esc(x.b.name)+(x.b.sub?`<small>${esc(x.b.sub)}</small>`:'');
+    if(sp._h!==h){sp.innerHTML=h;sp._h=h}
+    sp.className='lb '+x.b.cls;sp.style.display='block';
+    sp.style.transform=`translate(${x.x.toFixed(1)}px,${x.y.toFixed(1)}px) translateX(-50%)`;
+  }
+}
+function loop(){raf=0;if(!FG||!figEl.isConnected||tab!=='map')return;labels3D();raf=requestAnimationFrame(loop)}
+
+/* flat fallback */
+let layoutKey='',P={},view={W:0,H:0};
+function layout(nodes,links,W,H){
+  // Small deterministic force layout. Taiwan companies drift left, US companies right.
+  const n=nodes.length,K=Math.sqrt(W*H/Math.max(n,1))*0.95,cx=W/2,cy=H/2;
+  const both=new Set(nodes.map(id=>byId[id].market)).size>1;
+  const deg=Object.fromEntries(nodes.map(id=>[id,0]));links.forEach(l=>{deg[l.a]++;deg[l.b]++});
+  const pts=nodes.map((id,i)=>{const a=i*2.39996,r=Math.min(W,H)*0.32*Math.sqrt((i+.5)/n);return{id,x:cx+r*Math.cos(a),y:cy+r*Math.sin(a),deg:deg[id]}});
+  const idx=Object.fromEntries(pts.map((p,i)=>[p.id,i]));
+  const pad=48;
+  for(let it=0;it<360;it++){
+    const t=1-it/360,dx=new Float64Array(n),dy=new Float64Array(n);
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const x=pts[i].x-pts[j].x,y=pts[i].y-pts[j].y,d2=Math.max(x*x+y*y,64),d=Math.sqrt(d2),f=K*K/d2;
+      dx[i]+=x/d*f;dy[i]+=y/d*f;dx[j]-=x/d*f;dy[j]-=y/d*f;
+    }
+    for(const l of links){const a=idx[l.a],b=idx[l.b];if(a==null||b==null)continue;
+      const x=pts[b].x-pts[a].x,y=pts[b].y-pts[a].y,d=Math.max(Math.hypot(x,y),1),f=(d-K*0.85)*0.08;
+      dx[a]+=x/d*f;dy[a]+=y/d*f;dx[b]-=x/d*f;dy[b]-=y/d*f}
+    for(let i=0;i<n;i++){const p=pts[i],m=byId[p.id].market;
+      const tx=both?cx+(m==='us'?0.22:-0.08)*W:cx;
+      dx[i]+=(tx-p.x)*0.012;dy[i]+=(cy-p.y)*0.018;
+      const step=Math.hypot(dx[i],dy[i]),lim=40*t+2;
+      if(step>lim){dx[i]*=lim/step;dy[i]*=lim/step}
+      p.x=Math.min(W-pad,Math.max(pad,p.x+dx[i]));p.y=Math.min(H-64,Math.max(64,p.y+dy[i]));}
+  }
+  // centre the drawing in the panel
+  const xs=pts.map(p=>p.x),sx=W/2-(Math.min(...xs)+Math.max(...xs))/2;pts.forEach(p=>p.x+=sx);
+  return Object.fromEntries(pts.map(p=>[p.id,p]));
+}
+function zoomFor(ids){
+  const {W,H}=view,ps=ids.map(id=>P[id]).filter(Boolean),I={tx:0,ty:0,s:1};
+  if(!ps.length)return I;
+  const x0=Math.min(...ps.map(p=>p.x))-70,x1=Math.max(...ps.map(p=>p.x))+70,y0=Math.min(...ps.map(p=>p.y))-50,y1=Math.max(...ps.map(p=>p.y))+60;
+  const s=Math.min(2.2,W/(x1-x0),H/(y1-y0));
+  if(s<1.15)return I; // neighbours already fill the panel
+  return{tx:W/2-s*(x0+x1)/2,ty:H/2-s*(y0+y1)/2,s};
+}
+function drawNet(){
+  const svg=figEl&&figEl.querySelector('#g');if(!svg)return;
+  const W=svg.clientWidth||800,H=svg.clientHeight||520;view={W,H};
+  const V=visible(),k=mapMode+'|'+W+'x'+H+'|'+V.nodes.join(',');
+  if(k!==layoutKey){P=layout(V.nodes,V.links,W,H);layoutKey=k}
+  const nb=focusSet(V),hl=!!nb,deg=degMap(V),z=hl&&zoomed?zoomFor([...nb]):{tx:0,ty:0,s:1};
+  let h='';
+  for(const l of V.links){
+    const a=P[l.a],b=P[l.b];if(!a||!b)continue;
+    const on=hl&&(l.a===cur||l.b===cur),dim=hl&&!on;
+    h+=`<line class="e" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on?'#111':'var(--edge)'}" stroke-opacity="${on?0.95:dim?0.12:0.45}" stroke-width="${(on?3.2:1.6)/z.s}" stroke-dasharray="${DASH[l.level].split(' ').map(v=>v/z.s).join(' ')}" stroke-linecap="round"/>`;
+  }
+  const rad=id=>id===cur&&hl?17:Math.min(15,8+2.2*Math.sqrt(deg[id]));
+  const cands=[];
+  for(const id of V.nodes){const p=P[id];if(!p)continue;const pr=labelPrio(id,nb,deg);if(pr<0)continue;
+    const b=labelBox(id,nb);cands.push({id,x:z.tx+z.s*p.x,y:z.ty+z.s*(p.y+rad(id))+6,w:b.w,h:b.h,prio:pr,b})}
+  const show=pickLabels(cands),lb=Object.fromEntries(cands.map(c=>[c.id,c.b]));
+  for(const id of V.nodes){
+    const p=P[id];if(!p)continue;const c=byId[id],isC=id===cur&&hl,dim=hl&&!nb.has(id),r=rad(id);
+    const col=c.market==='us'?'var(--us)':'var(--tw)';
+    const b=show.has(id)?lb[id]:null,fs=b?b.fs/z.s:0;
+    h+=`<g class="n${isC?' cur':''}" data-id="${esc(id)}" tabindex="0" role="button" aria-label="${esc(c.name)}，${MK[c.market]}${watch.includes(id)?'，自選股':''}" opacity="${dim?0.25:1}">
+      ${isC?`<circle cx="${p.x}" cy="${p.y}" r="${r+7}" fill="none" stroke="${col}" stroke-opacity=".45" stroke-width="3"/>`:''}
+      <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="var(--fig)" stroke-width="2"/>
+      ${watch.includes(id)?`<text x="${p.x}" y="${p.y+5}" text-anchor="middle" style="font-size:13px;fill:#f2f2f2;stroke:none">★</text>`:''}
+      ${b?`<text x="${p.x}" y="${p.y+r+6/z.s+fs}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px;font-weight:${b.cls==='far'?400:700};stroke-width:${(5/z.s).toFixed(1)}px">${esc(b.name)}${b.sub?`<tspan x="${p.x}" dy="${(17/z.s).toFixed(1)}" style="font-size:${(13/z.s).toFixed(1)}px;font-weight:400">${esc(b.sub)}</tspan>`:''}</text>`:''}</g>`;
+  }
+  svg.innerHTML=`<g id="vp">${h}</g>`;
+  svg.querySelector('#vp').style.transform=`translate(${z.tx.toFixed(1)}px,${z.ty.toFixed(1)}px) scale(${z.s.toFixed(3)})`;
+}
+
+function refreshNet(){
+  const V=visible();
+  if(use3D&&FG){size3D();data3D(V);style3D();fit3D();if(!raf)raf=requestAnimationFrame(loop)}
+  else drawNet();
+  figEl.querySelector('#fighint').textContent=hintText(V);
+  const hl=V.nodes.includes(cur),zb=figEl.querySelector('#zoomBtn');
+  zb.textContent=hl&&zoomed?'全圖':`聚焦${short(byId[cur])}`;zb.hidden=!hl;
+}
+function select(id){if(!byId[id])return;cur=id;store.set('cur',id);open=null;zoomed=true;chips();head();mapInfo();refreshNet()}
+
+function mapInfo(){
+  const rs=rels(cur),note=G.notes?.[cur],el=$('mapinfo');if(!el)return;
+  el.innerHTML=`<h2>${esc(short(byId[cur]))}關聯明細</h2>
+  ${note?`<div class="note">${esc(note)}</div>`:''}
+  <div class="list">${rs.length?rs.map(({l,o})=>{const c=byId[o],e=l.evidence;return `<article class="card">
+    <h3><span class="dot ${c.market}"></span>${esc(c.name)} <span class="muted">${esc(c.code)}・${MK[c.market]}</span></h3>
+    <div class="rel">${esc(role(l,o))}・${esc(l.label)} <span class="lv lv-${l.level}">${LV[l.level]}</span></div>
+    <div class="muted">${esc(c.what)}</div>
+    <div class="ev">出處：${esc(e.source)}，${esc(e.date)}</div>
+    <blockquote>${esc(e.quote)}</blockquote>
+    <div class="row"><a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">原始文件</a><button class="btn" data-go="${esc(o)}">切換至${esc(short(c))}</button></div>
+  </article>`}).join(''):'<p class="muted">尚無可佐證的關聯。</p>'}</div>`;
+}
+function pickRow(){
+  return `<div class="pick"><div class="lab">顯示哪幾檔（點選切換，× 移出自選）</div><div class="chips">
+    ${watch.map(id=>`<span class="pk${shown.has(id)?' on':''}"><button class="pkb" data-pick="${esc(id)}" aria-pressed="${shown.has(id)}"><span class="ck" aria-hidden="true">${shown.has(id)?'✓':''}</span><span class="dot ${byId[id].market}"></span>${esc(short(byId[id]))}</button><button class="pkx" data-unwatch="${esc(id)}" aria-label="把${esc(short(byId[id]))}移出自選股">×</button></span>`).join('')}
+    <button class="btn" id="addWatch" type="button">＋ 加入自選</button></div>
+    ${watch.length>1?`<div class="row"><button class="link" data-all="1">全部顯示</button><button class="link" data-all="0">全部隱藏</button></div>`:''}</div>`;
+}
+function mapPanel(){
+  if(!figEl)buildFig();
+  if(use3D&&!FG){try{init3D()}catch(e){use3D=false;FG=null;if(ro)ro.unobserve(figEl);buildFig()}}
+  const lg=use3D
+    ?Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="${WID[k]*2}" stroke-linecap="round"/></svg>${v}</span>`).join('')
+    :Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="${DASH[k]}" stroke-linecap="round"/></svg>${v}</span>`).join('');
+  $('p-map').innerHTML=`<div class="seg" role="group" aria-label="顯示範圍">
+      <button data-mm="all" aria-pressed="${mapMode==='all'}">全部公司</button><button data-mm="mine" aria-pressed="${mapMode==='mine'}">自選股</button></div>
+  ${mapMode==='mine'?pickRow():''}
+  <div id="figslot"></div>
+  <div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span>★ 自選股</span>${lg}</div>
+  <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>
+  <div id="mapinfo"></div>`;
+  $('figslot').replaceWith(figEl);
+  if(FG&&FG.resumeAnimation)FG.resumeAnimation();
+  mapInfo();refreshNet();
+}
+
+/* ---------- news: one reading card for every item ---------- */
+const fmt=t=>{if(!t)return'';const d=new Date(t);if(isNaN(d))return'';return `${d.getMonth()+1}月${d.getDate()}日 ${t.slice(11,13)==='00'&&t.slice(14,16)==='00'?'':t.slice(11,16)}`};
+const order=(a,b)=>b.time.slice(0,10).localeCompare(a.time.slice(0,10))||a.tier-b.tier||b.time.localeCompare(a.time);
+const key=i=>i.url+'|'+i.title;
+function exNote(i){
+  const s=srcById[i.source];
+  if(s.tier===1)return'內容：上市公司重大訊息（政府開放資料）。';
+  if(i.excerpt)return`摘要取自${s.short} RSS，全文請見原文。`;
+  return'';
+}
+function newsCard(i,why){
+  const s=srcById[i.source],k=key(i),isOpen=open===k,id='nb'+Math.abs([...k].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7));
+  const tags=[...i.tags.map(t=>`<span class="lv lv-media">${esc(t)}</span>`),''].join('');
+  return `<article class="nc${read.has(k)?' read':''}">
+    <button aria-expanded="${isOpen}" aria-controls="${id}" data-k="${esc(k)}"><span class="t">${esc(i.title)}</span>
+      <span class="meta"><span class="src">${esc(s.short)}</span><span>${esc(fmt(i.time))}</span>${i.also?`<span>另 ${i.also.length} 家同題報導</span>`:''}${tags}</span>
+      <span class="why">${esc(why)}</span></button>
+    <div class="body" id="${id}" ${isOpen?'':'hidden'}>
+      <p class="ex">${i.excerpt?esc(i.excerpt):`<span class="muted">${esc(s.short)}僅提供標題。</span>`}</p>
+      <div class="exs">${esc(exNote(i))}</div>
+      ${i.also?`<div class="exs">同題報導：${i.also.map(a=>esc(srcById[a.source]?.short||a.source)).join('、')}</div>`:''}
+      <div class="row"><a class="btn solid" href="${esc(i.url)}" target="_blank" rel="noopener">閱讀原文</a><span class="muted">連至${esc(s.tier===1?'公開資訊觀測站':s.short)}</span></div>
+    </div></article>`;
+}
+function whyFor(i,scopeIds){
+  const inEx=id=>(i.in_excerpt_only||[]).includes(id);
+  if(newsScope==='mine'){const hs=scopeIds.filter(x=>i.companies.includes(x));return `自選股：${hs.map(x=>short(byId[x])).join('、')}${hs.every(inEx)?'（見於摘要）':''}`}
+  if(i.companies.includes(cur))return i.tier===1?`${short(byId[cur])}${i.code===byId[cur].code?' 重大訊息':' 相關重大訊息'}`:inEx(cur)?`摘要提及${short(byId[cur])}`:`標題提及${short(byId[cur])}`;
+  const o=i.companies.find(x=>rels(cur).some(r=>r.o===x)),l=rels(cur).find(r=>r.o===o)?.l;
+  return `關聯公司：${short(byId[o])}（${l?role(l,o):''}）`;
+}
+function newsPanel(){
+  const items=N.items.filter(i=>!off.has(i.source));
+  let groups;
+  if(newsScope==='mine'){
+    groups=[['自選股新聞',items.filter(i=>i.companies.some(x=>watch.includes(x))),watch]];
+  }else{
+    const relIds=rels(cur).map(r=>r.o);
+    groups=[[`${short(byId[cur])}新聞`,items.filter(i=>i.companies.includes(cur)),[cur]]];
+    if(showRelated)groups.push(['關聯公司新聞',items.filter(i=>!i.companies.includes(cur)&&i.companies.some(x=>relIds.includes(x))),relIds]);
+  }
+  const hidden=groups.flatMap(g=>g[1]).filter(i=>i.tags.length);
+  $('p-news').innerHTML=`<div class="seg" role="group" aria-label="新聞範圍">
+      <button data-ns="co" aria-pressed="${newsScope==='co'}">${esc(short(byId[cur]))}</button><button data-ns="mine" aria-pressed="${newsScope==='mine'}">自選股</button></div>
+  ${newsScope==='co'?`<label class="toggle"><input type="checkbox" id="rel" ${showRelated?'checked':''}> 含關聯公司</label>`:''}
+  ${groups.map(([title,L,ids])=>{const V=(showHype?L:L.filter(i=>!i.tags.length)).sort(order);
+    return `<h2>${esc(title)}</h2>${V.length?V.map(i=>newsCard(i,whyFor(i,ids))).join(''):'<p class="muted">近期無相關新聞。</p>'}`}).join('')}
+  ${hidden.length?`<div class="row"><button class="btn" id="hype">${showHype?'隱藏':'顯示'}已過濾標題（${hidden.length}）</button></div>`:''}
+  <p class="muted">點選標題展開摘要。排序：日期，同日依官方公告、中央社、其他媒體；已讀標題轉灰。已過濾：聳動標題、行情快訊。</p>`;
+}
+
+
+/* ---------- sources ---------- */
+function srcPanel(){
+  const TIER=['','官方','通訊社','入口網站彙整'];
+  $('p-src').innerHTML=`<p>新聞僅取自下列來源，關閉後即不顯示。公司關聯出處列於各關聯卡片（台股：財報、年報、重大訊息；美股：10-K）。</p>
+  <div class="list">${S.sources.map(s=>`<article class="card">
+    <h3>${esc(s.name)}</h3>
+    <div class="muted">來源等級：${TIER[s.tier]}</div>
+    <div class="ev">授權：${esc(s.license)} <a href="${esc(s.terms_url)}" target="_blank" rel="noopener">授權條款</a></div>
+    <div class="ev">查核：${esc(s.verified)}</div>
+    ${s.enabled?`<label class="toggle"><input type="checkbox" data-src="${esc(s.id)}" ${off.has(s.id)?'':'checked'}> 顯示此來源</label>`:'<div class="muted">停用</div>'}
+  </article>`).join('')}</div>
+  <h2>未採用來源</h2>
+  <ul>${S.excluded.map(x=>`<li><b>${esc(x.name)}</b>：${esc(x.reason)}</li>`).join('')}</ul>`;
+}
+
+function render(){
+  chips();head();
+  document.querySelector('.mine').hidden=tab==='map'&&mapMode==='mine';
+  for(const t of['map','news','src']){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
+  if(tab!=='map'&&FG&&FG.pauseAnimation)FG.pauseAnimation();
+  ({map:mapPanel,news:newsPanel,src:srcPanel})[tab]();
+  $('stamp').textContent=`資料時間：${N.generated.replace('T',' ').slice(0,16)}。${N.mode==='live'?'每日自動更新（台北時間 06:30、18:00）。':'本版為測試資料快照。'}本工具僅彙整公開資訊，不構成投資建議。政府開放資料依「政府資料開放授權條款第1版」使用（data.gov.tw/license）；新聞摘要標示原始來源。`;
+}
+
+function find(q){q=q.trim().toLowerCase();if(!q)return null;return G.companies.find(c=>c.code.toLowerCase()===q)||G.companies.find(c=>c.name.toLowerCase().includes(q)||c.aliases.some(a=>a.toLowerCase().includes(q)))}
+$('f').addEventListener('submit',e=>{e.preventDefault();const c=find($('q').value);if(c){if($('q').placeholder.startsWith('輸入要加入自選')){if(!watch.includes(c.id)){watch=[...watch,c.id];shown.add(c.id);saveWatch()}$('q').placeholder='代號或名稱：2330、台積電、NVDA'}go(c.id);$('q').value=''}else{$('q').value='';$('q').placeholder=`查無此股，目前收錄 ${G.companies.length} 家公司`}});
+document.addEventListener('click',e=>{
+  const T=e.target.closest?e.target:e.target.parentElement;if(!T)return;
+  const pk=T.closest('[data-pick]');if(pk){const id=pk.dataset.pick;shown.has(id)?shown.delete(id):shown.add(id);saveShown();mapPanel();return}
+  const ux=T.closest('[data-unwatch]');if(ux){watch=watch.filter(x=>x!==ux.dataset.unwatch);saveWatch();chips();head();mapPanel();return}
+  const al=T.closest('[data-all]');if(al){shown=al.dataset.all==='1'?new Set(watch):new Set();saveShown();mapPanel();return}
+  if(T.id==='addWatch'){const q=$('q');q.placeholder='輸入要加入自選的代號或名稱';q.scrollIntoView({block:'center'});q.focus();return}
+  const ch=T.closest('.chip');if(ch)return go(ch.dataset.id);
+  const gb=T.closest('[data-go]');if(gb)return go(gb.dataset.go);
+  const nd=T.closest('.n');if(nd)return select(nd.dataset.id);
+  const lb=T.closest('.lb');if(lb)return select(lb.dataset.lb);
+  if(T.id==='zoomBtn'){zoomed=!zoomed;refreshNet();return}
+  if(T.closest('#star')){const add=!watch.includes(cur);watch=add?[...watch,cur]:watch.filter(x=>x!==cur);if(add)shown.add(cur);saveWatch();
+    if(tab==='map'){chips();head();mapMode==='mine'?mapPanel():refreshNet()}else render();return}
+  const mm=T.closest('[data-mm]');if(mm){mapMode=mm.dataset.mm;store.set('mapMode',mapMode);document.querySelector('.mine').hidden=mapMode==='mine';mapPanel();return}
+  const ns=T.closest('[data-ns]');if(ns){newsScope=ns.dataset.ns;store.set('newsScope',newsScope);open=null;newsPanel();return}
+  const t=T.closest('[role=tab]');if(t){tab=t.id.slice(2);open=null;render();return}
+  const nb=T.closest('.nc>button');if(nb){const k=nb.dataset.k,ex=nb.getAttribute('aria-expanded')==='true';
+    document.querySelectorAll('.nc>button[aria-expanded=true]').forEach(b=>{b.setAttribute('aria-expanded','false');$(b.getAttribute('aria-controls')).hidden=true});
+    open=ex?null:k;
+    if(!ex){nb.setAttribute('aria-expanded','true');$(nb.getAttribute('aria-controls')).hidden=false;nb.parentElement.classList.add('read');read.add(k);store.set('read',[...read])}
+    return}
+  if(T.id==='hype'){showHype=!showHype;newsPanel();return}
+});
+document.addEventListener('keydown',e=>{const nd=e.target.closest?.('.n');if(nd&&(e.key==='Enter'||e.key===' ')){e.preventDefault();nd.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='rel'){showRelated=e.target.checked;store.set('related',showRelated);newsPanel()}
+  const sid=e.target.dataset?.src;if(sid){e.target.checked?off.delete(sid):off.add(sid);store.set('srcOff',[...off])}
+});
+render();
+}
+</script>
+</body>
+</html>

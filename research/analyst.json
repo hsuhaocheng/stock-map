@@ -1,0 +1,58 @@
+{
+ "_說明": "暫停的分析師區研究資料（2026-12-11 使用者決定先移除，因無免費資料）。",
+ "analyst_options": [
+  {
+   "name": "新聞中的法人觀點",
+   "cost": "免費",
+   "what": "自既有新聞來源篩出提及投顧、券商、目標價、研究機構之報導",
+   "limit": "屬媒體轉述，無法計算準確度",
+   "status": "已上線"
+  },
+  {
+   "name": "證交所「投資理財節目異常推介個股」",
+   "cost": "免費（政府開放資料）",
+   "what": "理財節目異常推介個股警示名單，每日更新",
+   "limit": "屬警示名單，非分析師評等",
+   "status": "每日自動更新上線後介接"
+  },
+  {
+   "name": "Financial Modeling Prep（美股）",
+   "cost": "免費版每日 250 次、約 87 檔大型股；Starter 每月約 US$19–29",
+   "what": "目標價、共識目標價、評等調整紀錄、獲利預估",
+   "limit": "限個人使用；需申請 API 金鑰（須經你同意）",
+   "status": "未介接"
+  },
+  {
+   "name": "TipRanks（美股）",
+   "cost": "Premium 每月 US$30；完整分析師排名需 Ultimate 每月 US$50",
+   "what": "分析師成功率、平均報酬、評等次數",
+   "limit": "無個人 API，僅能於網站查看",
+   "status": "不介接，僅供參考"
+  },
+  {
+   "name": "台股券商評等、目標價",
+   "cost": "無免費合法資料",
+   "what": "—",
+   "limit": "研究報告依法主要提供客戶；政府未開放；TEJ、CMoney 未公開報價",
+   "status": "僅能由新聞取得"
+  }
+ ],
+ "analyst_method": [
+  "樣本：同一分析師至少 20 次評等",
+  "驗證：評等後 12 個月是否達目標價、是否勝過大盤（美股對 S&P 500，台股對 0050）",
+  "權重：近期紀錄加權",
+  "用途：僅供排序，不代表後續準確度"
+ ],
+ "twse_tv_hype_source": {
+  "id": "twse_tv_hype",
+  "name": "證交所開放資料：投資理財節目異常推介個股",
+  "short": "電視推介警示",
+  "kind": "twse_warning_list",
+  "url": "https://openapi.twse.com.tw/v1/Announcement/BFZFZU_T",
+  "tier": 1,
+  "license": "政府資料開放授權條款第1版（可免費使用，需註明出處）",
+  "terms_url": "https://data.gov.tw/license",
+  "verified": "政府資料開放平臺資料集 11660，每日更新；待每日自動更新上線後介接",
+  "enabled": false
+ }
+}
