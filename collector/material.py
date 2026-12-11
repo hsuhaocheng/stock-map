@@ -86,10 +86,8 @@ def main():
         subj = norm(raw)
         desc = norm(r.get("說明"))
         key = f'{a}|{r.get("發言日期","")}|{r.get("發言時間","")}|{subj[:30]}'
-        if a not in NM or key in seen:
+        if a not in NM:
             continue
-        seen.add(key)
-        read += 1
         d0 = str(r.get("發言日期", "")).strip()
         d0 = f"{int(d0[:-4]) + 1911}-{d0[-4:-2]}-{d0[-2:]}" if re.fullmatch(r"\d{7}", d0) else d0
         kind = None if SKIP.search(subj) else next(((k, t) for k, t, p in KINDS if p.search(subj)), None)
@@ -100,6 +98,10 @@ def main():
             m = re.search(r"(?:召開)?法人說明會之?日期[：:]\s*(\d{2,3})[/年.](\d{1,2})[/月.](\d{1,2})", desc)
             ev = f"{int(m.group(1)) + 1911}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else ""
             lt["call"] = [d0, ev]
+        if key in seen:  # each company's latest notice is refreshed above; pairs are only looked for once
+            continue
+        seen.add(key)
+        read += 1
         if not kind:
             continue
         found = set()
@@ -132,6 +134,7 @@ def main():
     out = {"latest": latest, "links": list(links.values()), "names": {c: NM[c][1] for l in links.values() for c in (l["a"], l["b"]) if c in NM}}
     (R / "data/material.json").write_text(json.dumps(out, ensure_ascii=False))
     from collections import Counter
+    print("material latest", len(latest), "calls", sum(1 for v in latest.values() if v.get("call")), file=sys.stderr)
     print("material read", read, "of", len(data), "new pairs", added, "total", len(links),
           Counter(l["type"] for l in links.values()), file=sys.stderr)
     for l in list(links.values())[-8:]:
