@@ -96,9 +96,6 @@ def direction(text, head=None):
     return 0
 
 
-GENERIC = {"advanced", "applied", "texas", "general", "american", "united", "international", "first", "national", "micro",
-           "analog", "western", "global", "digital", "motor", "energy", "power", "south", "north", "pacific", "atlantic",
-           "royal", "group", "taiwan", "china", "semiconductor", "electronic", "electric"}
 CO = []  # (ticker, compiled name pattern) for US companies on the map, filled in main()
 
 
@@ -106,8 +103,12 @@ def co_of(text):
     return [t for t, rx in CO if rx.search(text)]
 
 
+# Congress titles are broad, so words that mostly mean something else there are left out of the industry match.
+CG_LOOSE = re.compile(r"artificial intelligence|\bAI\b|electronic(ally)?\b|computer (crime|fraud|abuse)|veterans?|health record", re.I)
+
+
 def item(src, date, title, url, who, kind, text, weight, extra=None, head=None):
-    tp, cos = topics_of(text), co_of(text)
+    tp, cos = topics_of(CG_LOOSE.sub(" ", text) if src in ("congress", "hearing") else text), co_of(text)
     if not tp and not cos:
         return None
     it = {"src": src, "date": date, "title": title[:160], "url": url, "who": who, "kind": kind, "dir": direction(text, head), "topics": tp, "cos": cos, "w": weight,
@@ -375,7 +376,8 @@ def congress_hearings():
             print("congress meeting detail failed:", str(e)[:80], file=sys.stderr)
             continue
         types[d.get("type")] = types.get(d.get("type"), 0) + 1
-        if (d.get("type") or "").lower() != "hearing" or (d.get("meetingStatus") or "").lower() in ("canceled", "cancelled", "postponed"):
+        ty = (d.get("type") or "").lower()
+        if "hearing" not in ty or "closed" in ty or (d.get("meetingStatus") or "").lower() in ("canceled", "cancelled", "postponed"):
             continue
         title = re.sub(r"\s+", " ", d.get("title") or "").strip()
         docs = [x.get("url") for x in (d.get("meetingDocuments") or []) + (d.get("videos") or []) if x.get("url")]
@@ -410,8 +412,10 @@ def main():
             if n:
                 names[c["code"]] = re.sub(r"\b(Inc|Corp|Corporation|Co|Ltd|Plc|N\.?V|Holdings?|Technology|Technologies|Platforms)\b\.?,?", "", n).strip(" ,.")
     for t, n in names.items():
-        first = n.split()[0]
-        w = first if len(first) >= 5 and first.lower() not in GENERIC and len(n.split()) > 1 else n
+        ws = n.split()
+        w = " ".join(ws[:2]) if len(ws) > 1 else n  # two words ("Super Micro", "Applied Materials") are specific enough
+        if len(w) < 4:
+            continue
         CO.append((t, re.compile(rf"\b{re.escape(w)}\b", re.I)))
     fresh = []
     for f in (fr_docs, gazette, ly_bills, congress_bills, congress_hearings):
