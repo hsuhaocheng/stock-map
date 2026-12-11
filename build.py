@@ -174,6 +174,23 @@ def industries():
 data["industry"] = industries()
 mc = R / "data/macro.json"  # big-picture indicators (collector/macro.py); optional
 data["macro"] = json.loads(mc.read_text()) if mc.exists() else None
+# Market size for node size: log10 of US dollars x10. TW = official shares outstanding x latest close (collector/listing.py);
+# US = public float reported to the SEC. Only relative size matters, so the fixed exchange rate in listing.py is fine.
+import math
+cap = {}
+_ix = R / "data/index.json"
+if _ix.exists():
+    for r in json.loads(_ix.read_text())["rows"]:
+        if r[2] == "tw" and r[3]:
+            cap[r[0]] = round(math.log10(r[3]) * 10)
+if US and US.get("float"):
+    _fl = US["float"]
+    _usg = {c["code"] for c in data["graph"]["companies"] if c.get("market") == "us"}
+    for t in set(sorted(_fl, key=lambda t: -_fl[t])[:1500]) | (_usg & set(_fl)):
+        if _fl[t] > 0:
+            cap[t] = round(math.log10(_fl[t]) * 10)
+data["cap"] = cap
+print("market size for", len(cap), "stocks")
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 # Optional account sync: the Firebase web config (public by design; Firestore rules protect the data) comes
 # from the FIREBASE_CONFIG repository variable or data/firebase.json. Without it, sign-in stays hidden.

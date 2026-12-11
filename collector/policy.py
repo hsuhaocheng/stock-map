@@ -109,7 +109,7 @@ def item(src, date, title, url, who, kind, text, weight, extra=None):
 # ---------- US Federal Register ----------
 FR = "https://www.federalregister.gov/api/v1"
 FR_AGENCIES = ["industry and security", "trade representative", "international trade administration", "standards and technology",
-               "securities and exchange", "foreign assets control", "investment security", "commerce department"]
+               "securities and exchange", "investment security"]
 FR_KIND = {"Rule": ("規則", 2), "Proposed Rule": ("草案", 1), "Notice": ("公告", 1), "Presidential Document": ("總統文件", 2)}
 
 
@@ -135,6 +135,8 @@ def fr_docs():
         # Antidumping and countervailing notices name one product and one country: keep only those about Taiwan.
         if re.search(r"antidumping|anti-dumping|countervailing", title, re.I) and "taiwan" not in title.lower():
             continue
+        if re.search(r"foreign-trade zone|\bFTZ\b|sunshine act|privacy act|information collection|paperwork reduction|meeting", title, re.I):
+            continue  # routine administrative notices
         kind, w = FR_KIND.get(d.get("type"), ("公告", 1))
         ags = d.get("agencies") or []
         who = next((FR_WHO[a["slug"]] for a in ags if a.get("slug") in FR_WHO), None) or ("美國總統" if d.get("type") == "Presidential Document" else
@@ -228,6 +230,8 @@ def ly_bills():
     raw = get(url, 90).decode("utf-8-sig", "replace")
     data = json.loads(raw)
     rows = data if isinstance(data, list) else next((v for v in data.values() if isinstance(v, list)), [])
+    if not rows:
+        print("ly raw", raw[:400], file=sys.stderr)
     print("ly rows", len(rows), "keys", list(rows[0])[:12] if rows else None, file=sys.stderr)
     items = []
     for r in rows:
@@ -261,6 +265,8 @@ def main():
         r = safe(f)
         if r is not None:
             fresh += r
+            if f is fr_docs:  # the Federal Register is read in full for the whole window each run, so its old copies are replaced
+                hist = [x for x in hist if x["src"] != "fr"]
             print(f.__name__, "items", len(r), "dirs", {d: sum(1 for x in r if x["dir"] == d) for d in (1, 0, -1)}, file=sys.stderr)
             for x in r[:4]:
                 print("  ", x["date"], x["dir"], x["topics"], x["title"][:90], file=sys.stderr)
@@ -280,7 +286,14 @@ def main():
                 s["up" if x["dir"] > 0 else "down"] += 1
 
     g = json.loads((R / "data/graph.json").read_text())
-    names = {c["code"]: c["name"] for c in g["companies"] if c.get("market") == "us" and c.get("code")}
+    ix = R / "data/index.json"  # the search list has the SEC's English names (collector/listing.py runs first)
+    en = {r[0]: r[1] for r in json.loads(ix.read_text())["rows"] if r[2] == "us"} if ix.exists() else {}
+    names = {}
+    for c in g["companies"]:
+        if c.get("market") == "us" and c.get("code"):
+            n = en.get(c["code"]) or (c["name"] if c["name"].isascii() else None)
+            if n:
+                names[c["code"]] = re.sub(r"\b(Inc|Corp|Corporation|Co|Ltd|Plc|N\.?V|Holdings?)\b\.?,?", "", n).strip(" ,.")
     prev = json.loads(OUT.read_text()) if OUT.exists() else {}
     lob, base = safe(lda, sorted(names.items())) or (None, None)
     out = {"generated": NOW.isoformat(timespec="minutes"), "days": DAYS,
@@ -292,6 +305,10 @@ def main():
                    "遊說資料取自 LDA.gov，美國參議院公共紀錄辦公室無法擔保下載後的資料或據此所做的分析。"}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     print("policy items", len(hist), "score", score, file=sys.stderr)
+    for x in hist:
+        if x["dir"]:
+            print("  scored", x["date"], x["dir"], x["topics"], x["what"], x["who"][:20], x["title"][:100], file=sys.stderr)
+    print("lobby", {t: (v["period"], v["issues"]) for t, v in (lob or {}).items()}, file=sys.stderr)
 
 
 if __name__ == "__main__":
