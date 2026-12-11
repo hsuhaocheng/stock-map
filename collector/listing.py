@@ -7,12 +7,13 @@ an estimate from that rank (about 4.5 trillion / rank^0.85 USD), good enough for
 email in the User-Agent); otherwise Nasdaq Trader symbol directory files (no size; ranked after).
 Each source may fail on its own; the rest still build. Row: [code, name, market, size, english/alias].
 """
-import csv, io, json, os, re, sys, urllib.request
+import csv, io, json, os, re, sys, time, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 UA = "mom-stock-app/0.1 (personal, non-commercial)"
 USD_TWD = 32.0  # ranking only
+PREV = "https://hsuhaocheng.github.io/stock-map/index.json"  # this site's own published list
 
 
 def get(url, ua=UA):
@@ -38,11 +39,16 @@ def num(v):
 
 
 def tw_market(info_url, close_url, label, report):
-    try:
-        info = json.loads(get(info_url))
-        close = json.loads(get(close_url))
-    except Exception as e:
-        report.append({"source": label, "ok": False, "error": str(e)[:200]})
+    for wait in (0, 15, 45):  # the exchanges' servers time out now and then; try again before giving up
+        time.sleep(wait)
+        try:
+            info = json.loads(get(info_url))
+            close = json.loads(get(close_url))
+            break
+        except Exception as e:
+            err = e
+    else:
+        report.append({"source": label, "ok": False, "error": str(err)[:200]})
         return []
     i0, c0 = info[0], close[0]
     print(label, "info keys:", list(i0)[:40], file=sys.stderr)
@@ -113,6 +119,15 @@ def build():
     tpex = tw_market("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O",
                      "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes", "tpex", report)
     us = us_sec(report) or us_nasdaq(report)
+    if not tw or not tpex:  # one exchange still failing: keep yesterday's Taiwan rows from the live site's own list
+        try:
+            prev = json.loads(get(PREV))["rows"]
+            have = {r[0] for r in tw + tpex}
+            keep = [r for r in prev if r[2] == "tw" and r[0] not in have]
+            (tpex if tw else tw).extend(keep)
+            report.append({"source": "previous_list", "ok": True, "count": len(keep)})
+        except Exception as e:
+            report.append({"source": "previous_list", "ok": False, "error": str(e)[:200]})
     rows, seen = [], set()
     for r in tw + tpex + us:
         if r[0] in seen:
