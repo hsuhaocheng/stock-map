@@ -117,6 +117,24 @@ button,input{font:inherit;color:inherit}
 .lb.nb{color:var(--ink);font-size:18px;font-weight:700}.lb.cur{color:var(--ink);font-size:22px;font-weight:900}
 .lb.off{opacity:0;pointer-events:none}
 .lb small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+.tyrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.ty{border:1.5px solid var(--rule);background:transparent;border-radius:999px;padding:6px 14px;min-height:46px;font-size:18px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ty b{font-weight:500;font-size:15px;color:var(--soft)}
+.ty[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#f2f2f2;font-weight:700}.ty[aria-pressed=true] b{color:#cfcfcf}
+.ty:disabled{opacity:.4;cursor:default}
+.tyb{font-size:14px;padding:1px 8px;border-radius:6px;background:var(--bg);color:var(--ink);font-weight:700}
+.cp{position:absolute;top:12px;right:12px;bottom:12px;width:min(320px,46%);z-index:3;background:var(--panel);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden}
+.cp[hidden]{display:none}
+.cp .cph{display:flex;align-items:flex-start;gap:8px;padding:14px 12px 6px 16px}
+.cp .cph h3{margin:0;font-size:22px;font-weight:900;line-height:1.25;flex:1;min-width:0}
+.cp .cph small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.cp .x{border:0;background:var(--card);border-radius:50%;width:44px;height:44px;font-size:22px;cursor:pointer;flex:none}
+.cp .cpb{padding:4px 16px 16px;overflow:auto;flex:1}
+.cp .tyrow{margin:10px 0 8px}.cp .ty{font-size:17px;min-height:44px;padding:4px 12px}
+.cp .it{display:block;padding:10px 0;border-top:1px solid var(--rule);color:inherit;text-decoration:none;font-size:17px;line-height:1.45}
+.cp .it span{display:block;font-size:14px;color:var(--soft);margin-top:2px}
+.cp .btn{min-height:44px;font-size:16px}
+@media(max-width:760px){.cp{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:68vh;border-radius:22px 22px 0 0;z-index:40;box-shadow:0 -8px 30px rgba(0,0,0,.22)}}
 .figbar{position:absolute;right:12px;top:12px;display:flex;gap:8px;z-index:1}
 .figbar button{min-height:44px;padding:4px 16px;border-radius:999px;border:0;background:var(--ink);color:#f2f2f2;font-size:16px;font-weight:700;cursor:pointer}
 .fighint{position:absolute;left:14px;bottom:12px;right:14px;color:var(--soft);font-size:15px;pointer-events:none;text-shadow:0 0 4px var(--fig)}
@@ -292,7 +310,8 @@ function buildFig(){
   figEl.innerHTML=`${use3D?'<div class="g3" id="g3"></div>':'<svg id="g" role="group" aria-label="公司關聯圖"></svg>'}
     <div class="labels" id="lbl"></div>
     <div class="figbar"><button id="zoomBtn" type="button">全圖</button></div>
-    <div class="fighint" id="fighint"></div>`;
+    <div class="fighint" id="fighint"></div>
+    <section class="cp" id="cp" hidden aria-label="公司資訊"></section>`;
   if(ro)ro.observe(figEl);
 }
 
@@ -436,7 +455,28 @@ function refreshNet(){
   const hl=V.nodes.includes(cur),zb=figEl.querySelector('#zoomBtn');
   zb.textContent=hl&&zoomed?'全圖':`聚焦${short(byId[cur])}`;zb.hidden=!hl;
 }
-function select(id){if(!byId[id])return;cur=id;store.set('cur',id);open=null;zoomed=true;chips();head();mapInfo();refreshNet()}
+function select(id){if(!byId[id])return;cur=id;store.set('cur',id);open=null;zoomed=true;chips();head();mapInfo();refreshNet();cpOpen=true;cpType=null;drawCP()}
+/* company panel: opens when a company is tapped in the graph; right side on wide screens, bottom sheet on phones */
+const TY=Object.assign({news:'新聞',material:'重大訊息',earnings:'財報',call:'法說會',company:'公司新聞稿',hearing:'聽證會',policy:'政策與監管'},S.types||{});
+const CO_TYPES=['news','earnings','call','material','company'],MKT_TYPES=['hearing','policy'];
+const ty=i=>i.type||(i.tier===1?'material':'news');
+let cpOpen=false,cpType=null;
+const itemsOf=(id,t)=>N.items.filter(i=>!off.has(i.source)&&!i.tags.length&&i.companies.includes(id)&&ty(i)===t).sort(order);
+function drawCP(){
+  const el=figEl&&figEl.querySelector('#cp');if(!el)return;
+  if(!cpOpen||tab!=='map'){el.hidden=true;return}
+  const c=byId[cur],w=watch.includes(cur),cnt=Object.fromEntries(CO_TYPES.map(t=>[t,itemsOf(cur,t).length]));
+  const L=cpType?itemsOf(cur,cpType):[];
+  el.hidden=false;
+  el.innerHTML=`<div class="cph"><span class="dot ${c.market}" style="margin-top:9px"></span><h3>${esc(c.name)}<small>${esc(c.code)}・${MK[c.market]}${c.stub?'・關聯資料尚未建立':''}</small></h3><button class="x" id="cpX" type="button" aria-label="關閉">×</button></div>
+  <div class="cpb">
+    <div class="row"><button class="btn${w?'':' solid'}" id="cpStar" type="button" aria-pressed="${w}">${w?'★ 已加入自選':'加入自選'}</button><button class="link" id="cpRel" type="button">關聯明細</button></div>
+    <div class="tyrow" role="group" aria-label="資訊類型">${CO_TYPES.map(t=>`<button class="ty" data-cpt="${t}" aria-pressed="${cpType===t}"${cnt[t]?'':' disabled'}>${TY[t]}<b>${cnt[t]}</b></button>`).join('')}</div>
+    ${cpType?(L.length?L.slice(0,6).map(i=>`<a class="it" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}<span>${esc(srcById[i.source]?.short||'')}・${esc(fmt(i.time))}</span></a>`).join('')
+        +`<div class="row"><button class="btn" id="cpAll" type="button">在資訊頁查看全部${TY[cpType]}</button></div>`:'<p class="muted">近期沒有這類資訊。</p>')
+      :'<p class="muted">選擇要看的資訊類型。</p>'}
+  </div>`;
+}
 
 function mapInfo(){
   const rs=rels(cur),note=G.notes?.[cur],el=$('mapinfo');if(!el)return;
@@ -512,16 +552,18 @@ function mapPanel(){
   $('figslot').replaceWith(figEl);
   if(mapMode==='mine'){drawPickLines();requestAnimationFrame(drawPickLines);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawPickLines)}
   if(FG&&FG.resumeAnimation)FG.resumeAnimation();
-  mapInfo();refreshNet();
+  mapInfo();refreshNet();drawCP();
 }
 
 /* ---------- news: one reading card for every item ---------- */
-const fmt=t=>{if(!t)return'';const d=new Date(t);if(isNaN(d))return'';return `${d.getMonth()+1}月${d.getDate()}日 ${t.slice(11,13)==='00'&&t.slice(14,16)==='00'?'':t.slice(11,16)}`};
+const fmt=t=>{if(!t||!/^\d{4}-\d\d-\d\d/.test(t))return'';const hm=t.slice(11,16);return `${+t.slice(5,7)}月${+t.slice(8,10)}日${hm&&hm!=='00:00'?' '+hm:''}`}; // date as written by the source, in its own time zone
 const order=(a,b)=>b.time.slice(0,10).localeCompare(a.time.slice(0,10))||a.tier-b.tier||b.time.localeCompare(a.time);
 const key=i=>i.url+'|'+i.title;
 function exNote(i){
-  const s=srcById[i.source];
-  if(s.tier===1)return'內容：上市公司重大訊息（政府開放資料）。';
+  const s=srcById[i.source],t=ty(i);
+  if(s.kind==='twse_openapi')return'內容：上市公司重大訊息（政府開放資料）。';
+  if(s.kind==='twse_revenue'||s.kind==='twse_eps')return'數字取自證交所開放資料，完整報表請見公開資訊觀測站。';
+  if(t==='policy'||t==='hearing')return`內容取自${s.short}官方發布。`;
   if(i.excerpt)return`摘要取自${s.short} RSS，全文請見原文。`;
   return'';
 }
@@ -530,42 +572,52 @@ function newsCard(i,why){
   const tags=[...i.tags.map(t=>`<span class="lv lv-media">${esc(t)}</span>`),''].join('');
   return `<article class="nc${read.has(k)?' read':''}">
     <button aria-expanded="${isOpen}" aria-controls="${id}" data-k="${esc(k)}"><span class="t">${esc(i.title)}</span>
-      <span class="meta"><span class="src">${esc(s.short)}</span><span>${esc(fmt(i.time))}</span>${i.also?`<span>另 ${i.also.length} 家同題報導</span>`:''}${tags}</span>
+      <span class="meta"><span class="tyb">${esc(TY[ty(i)]||'')}</span><span class="src">${esc(s.short)}</span><span>${esc(fmt(i.time))}</span>${i.also?`<span>另 ${i.also.length} 家同題報導</span>`:''}${tags}</span>
       <span class="why">${esc(why)}</span></button>
     <div class="body" id="${id}" ${isOpen?'':'hidden'}>
       <p class="ex">${i.excerpt?esc(i.excerpt):`<span class="muted">${esc(s.short)}僅提供標題。</span>`}</p>
       <div class="exs">${esc(exNote(i))}</div>
       ${i.also?`<div class="exs">同題報導：${i.also.map(a=>esc(srcById[a.source]?.short||a.source)).join('、')}</div>`:''}
-      <div class="row"><a class="btn solid" href="${esc(i.url)}" target="_blank" rel="noopener">閱讀原文</a><span class="muted">連至${esc(s.tier===1?'公開資訊觀測站':s.short)}</span></div>
+      <div class="row"><a class="btn solid" href="${esc(i.url)}" target="_blank" rel="noopener">閱讀原文</a><span class="muted">連至${esc(i.url.includes('mops.twse')?'公開資訊觀測站':s.short)}</span></div>
     </div></article>`;
 }
 function whyFor(i,scopeIds){
+  if(!scopeIds.length)return'市場整體資訊，不限個股';
   const inEx=id=>(i.in_excerpt_only||[]).includes(id);
   if(newsScope==='mine'){const hs=scopeIds.filter(x=>i.companies.includes(x));return `自選股：${hs.map(x=>short(byId[x])).join('、')}${hs.every(inEx)?'（見於摘要）':''}`}
   if(i.companies.includes(cur))return i.tier===1?`${short(byId[cur])}${i.code===byId[cur].code?' 重大訊息':' 相關重大訊息'}`:inEx(cur)?`摘要提及${short(byId[cur])}`:`標題提及${short(byId[cur])}`;
   const o=i.companies.find(x=>rels(cur).some(r=>r.o===x)),l=rels(cur).find(r=>r.o===o)?.l;
   return `關聯公司：${short(byId[o])}（${l?role(l,o):''}）`;
 }
+let newsType=store.get('newsType','all'); // all | one of TY
 function newsPanel(){
   const items=N.items.filter(i=>!off.has(i.source));
+  const mkt=MKT_TYPES.includes(newsType);
   let groups;
-  if(newsScope==='mine'){
-    groups=[['自選股新聞',items.filter(i=>i.companies.some(x=>watch.includes(x))),watch]];
+  if(mkt){groups=[[TY[newsType],items.filter(i=>ty(i)===newsType),[]]]}
+  else if(newsScope==='mine'){
+    groups=[['自選股',items.filter(i=>i.companies.some(x=>watch.includes(x))),watch]];
   }else{
     const relIds=rels(cur).map(r=>r.o);
-    groups=[[`${short(byId[cur])}新聞`,items.filter(i=>i.companies.includes(cur)),[cur]]];
-    if(showRelated)groups.push(['關聯公司新聞',items.filter(i=>!i.companies.includes(cur)&&i.companies.some(x=>relIds.includes(x))),relIds]);
+    groups=[[short(byId[cur]),items.filter(i=>i.companies.includes(cur)),[cur]]];
+    if(showRelated)groups.push(['關聯公司',items.filter(i=>!i.companies.includes(cur)&&i.companies.some(x=>relIds.includes(x))),relIds]);
   }
-  const hidden=groups.flatMap(g=>g[1]).filter(i=>i.tags.length);
-  $('p-news').innerHTML=`<div class="seg" role="group" aria-label="新聞範圍">
+  // counts per type for the current company or watchlist scope; hearings and policy are market-wide
+  const relAll=rels(cur).map(r=>r.o),scopeAll=(newsScope==='mine'?items.filter(i=>i.companies.some(x=>watch.includes(x))):items.filter(i=>i.companies.includes(cur)||(showRelated&&i.companies.some(x=>relAll.includes(x))))).filter(i=>!i.tags.length);
+  const cnt=t=>MKT_TYPES.includes(t)?items.filter(i=>ty(i)===t&&!i.tags.length).length:t==='all'?scopeAll.length:scopeAll.filter(i=>ty(i)===t).length;
+  const pick=L=>newsType==='all'||mkt?L:L.filter(i=>ty(i)===newsType);
+  const shownG=groups.map(([t,L,ids])=>[t,pick(L),ids]);
+  const hidden=shownG.flatMap(g=>g[1]).filter(i=>i.tags.length);
+  const label=newsType==='all'?'資訊':TY[newsType];
+  $('p-news').innerHTML=`<div class="tyrow" role="group" aria-label="資訊類型">${['all',...CO_TYPES,...MKT_TYPES].map(t=>`<button class="ty" data-nt="${t}" aria-pressed="${newsType===t}">${t==='all'?'全部':TY[t]}<b>${cnt(t)}</b></button>`).join('')}</div>
+  ${mkt?'<p class="muted">市場整體資訊，不限個股。</p>':`<div class="seg" role="group" aria-label="範圍">
       <button data-ns="co" aria-pressed="${newsScope==='co'}">${esc(short(byId[cur]))}</button><button data-ns="mine" aria-pressed="${newsScope==='mine'}">自選股</button></div>
-  ${newsScope==='co'?`<label class="toggle"><input type="checkbox" id="rel" ${showRelated?'checked':''}> 含關聯公司</label>`:''}
-  ${groups.map(([title,L,ids])=>{const V=(showHype?L:L.filter(i=>!i.tags.length)).sort(order);
-    return `<h2>${esc(title)}</h2>${V.length?V.map(i=>newsCard(i,whyFor(i,ids))).join(''):'<p class="muted">近期無相關新聞。</p>'}`}).join('')}
+  ${newsScope==='co'?`<label class="toggle"><input type="checkbox" id="rel" ${showRelated?'checked':''}> 含關聯公司</label>`:''}`}
+  ${shownG.map(([title,L,ids])=>{const V=(showHype?L:L.filter(i=>!i.tags.length)).sort(order);
+    return `<h2>${esc(mkt?title:title+label)}</h2>${V.length?V.map(i=>newsCard(i,whyFor(i,ids))).join(''):`<p class="muted">近期沒有${esc(label)}。</p>`}`}).join('')}
   ${hidden.length?`<div class="row"><button class="btn" id="hype">${showHype?'隱藏':'顯示'}已過濾標題（${hidden.length}）</button></div>`:''}
-  <p class="muted">點選標題展開摘要。排序：日期，同日依官方公告、中央社、其他媒體；已讀標題轉灰。已過濾：聳動標題、行情快訊。</p>`;
+  <p class="muted">點選標題展開摘要。排序：日期，同日依官方資料、中央社、其他媒體；已讀標題轉灰。已過濾：聳動標題、行情快訊。</p>`;
 }
-
 
 /* ---------- sources ---------- */
 function srcPanel(){
@@ -741,6 +793,12 @@ document.addEventListener('click',e=>{
   if(T.closest('#star')){const add=!watch.includes(cur);watch=add?[...watch,cur]:watch.filter(x=>x!==cur);if(add)shown.add(cur);saveWatch();
     if(tab==='map'){chips();head();mapMode==='mine'?mapPanel():refreshNet()}else render();return}
   const mm=T.closest('[data-mm]');if(mm){mapMode=mm.dataset.mm;store.set('mapMode',mapMode);mapPanel();return}
+  const nt=T.closest('[data-nt]');if(nt){newsType=nt.dataset.nt;store.set('newsType',newsType);open=null;newsPanel();return}
+  const cpt=T.closest('[data-cpt]');if(cpt){cpType=cpType===cpt.dataset.cpt?null:cpt.dataset.cpt;drawCP();return}
+  if(T.id==='cpX'){cpOpen=false;drawCP();return}
+  if(T.id==='cpStar'){if(!watch.includes(cur)){watch=[...watch,cur];shown.add(cur)}else watch=watch.filter(x=>x!==cur);saveWatch();chips();head();if(mapMode==='mine')mapPanel();drawCP();return}
+  if(T.id==='cpRel'){cpOpen=false;drawCP();$('mapinfo')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(T.id==='cpAll'){newsType=cpType;store.set('newsType',newsType);newsScope='co';store.set('newsScope','co');cpOpen=false;tab='news';open=null;render();window.scrollTo({top:0});return}
   const ns=T.closest('[data-ns]');if(ns){newsScope=ns.dataset.ns;store.set('newsScope',newsScope);open=null;newsPanel();return}
   const t=T.closest('[role=tab]');if(t){tab=t.id.slice(2);open=null;render();return}
   const nb=T.closest('.nc>button');if(nb){const k=nb.dataset.k,ex=nb.getAttribute('aria-expanded')==='true';
