@@ -99,7 +99,8 @@ if US:
     flt = US.get("float", {})
     keep = {c["code"] for c in G["companies"] if c.get("market") == "us"} | set(sorted(flt, key=lambda t: -flt[t])[:800])
     data["us"] = {"rev": {t: r for t, r in US.get("rev", {}).items() if t in keep},
-                  "subs": {t: s for t, s in US.get("subs", {}).items() if t in keep}, "note": US.get("note", "")}
+                  "subs": {t: s for t, s in US.get("subs", {}).items() if t in keep},
+                  "ins": {t: s for t, s in US.get("ins", {}).items() if t in keep}, "note": US.get("note", "")}
     print("us links", added, "rev", len(data["us"]["rev"]), "subs", len(data["us"]["subs"]), "coverage", US.get("coverage"))
 mk = R / "data/market.json"  # market heat + environment (collector/market.py); optional
 data["market"] = json.loads(mk.read_text()) if mk.exists() else None

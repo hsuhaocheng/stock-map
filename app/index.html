@@ -403,7 +403,8 @@ function flowChart(){
   const st=(F.stock||[]).slice(),nst=st.filter(v=>v!=null).length,useT=nst<3&&MKT&&MKT.temp;
   if(useT){st.fill(null);st[n-1]=MKT.temp.score}
   const FF={...F,stock:st};
-  const S=[['stock','股','#e48f9c'],['bond','債','#7fa7d6'],['gold','金','#c9a43a']];
+  const hasUS=(F.us||[]).filter(v=>v!=null).length>=3;
+  const S=[['stock','台股','#e48f9c'],...(hasUS?[['us','美股','#a98bc9']]:[]),['bond','債','#7fa7d6'],['gold','金','#c9a43a']];
   const lastOf=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return[i,a[i]];return null};
   let lines='',ends=[];
   S.forEach(([k,nm,col])=>{const a=FF[k]||[];let seg=[],o='';
@@ -425,7 +426,7 @@ function flowChart(){
    ${lines}${lab}
    <text x="${pl}" y="${H-6}" class="sm">${ml(F.months[0])}</text><text x="${W-pr}" y="${H-6}" class="sm" text-anchor="end">${ml(F.months[n-1])}</text>
   </svg>
-  <p class="mcap">三條線是股、債、金各自在過去一年高低之間的位置，100 是一年最高，0 是最低，虛線以上算漲。股是全部上市股票的平均，債是美國十年期公債（殖利率越低，債券越漲），金是國際金價月均。${useT?`證交所只提供最新一個月的股價，股的線要每月累積，現在先用台股溫度（${MKT.temp.score}）當作股的位置。`:''}${mean?`現在：${mean}。`:''}</p></figure>`;
+  <p class="mcap">每條線是各自在過去一年高低之間的位置，100 是一年最高，0 是最低，虛線以上算漲。台股是加權指數月均（國發會），${hasUS?'美股是 OECD 美國股價指數月均，':''}債是美國十年期公債（殖利率越低，債券越漲），金是國際金價月均。股價指數晚一個月公布，所以股的線比債、金少最後一格。${useT?`台股過去一年的資料還沒到，先用台股溫度（${MKT.temp.score}）當作位置。`:''}${mean?`現在（看台股）：${mean}。`:''}</p></figure>`;
 }
 function quad(){
   if(!MAC||!MKT||!MKT.temp)return'';const I=MAC.ind||{},g=I.gold,b=I.ust10;if(!g&&!b)return'';
@@ -562,10 +563,10 @@ function data3D(V){
   pendingFit=true;
 }
 function style3D(){
-  const V=visible();NB=focusSet(V);const nb=NB,on=l=>nb&&(l.a===cur||l.b===cur);
-  FG.nodeColor(n=>!nb||nb.has(n.id)?COL[n.market]:DIM)
+  const V=visible();NB=focusSet(V);const nb=NB,on=l=>nb&&(l.a===cur||l.b===cur),dm=zoomed&&nb; // the rest fades only in 聚焦
+  FG.nodeColor(n=>!dm||nb.has(n.id)?COL[n.market]:DIM)
     .nodeVal(n=>nodeVal3D(n,V))
-    .linkColor(l=>on(l)?'#111111':nb?'rgba(60,60,60,0.10)':'rgba(60,60,60,0.35)')
+    .linkColor(l=>on(l)?'#111111':dm?'rgba(60,60,60,0.10)':'rgba(60,60,60,0.35)')
     .linkWidth(l=>on(l)?WID[l.level]:0);
 }
 function fit3D(){
@@ -613,7 +614,7 @@ function halos3D(){
     const p=FG.graph2ScreenCoords(n.x,n.y,n.z||0),d=Math.hypot(cam.position.x-n.x,cam.position.y-n.y,cam.position.z-(n.z||0));
     const rad=Math.cbrt(nodeVal3D(n,haloV))*4*f/Math.max(d,1),sz=Math.max(28,rad*6.2);
     if(!p||p.x<-sz||p.x>W+sz||p.y<-sz||p.y>H+sz){el.style.display='none';continue}
-    const dim=NB&&!NB.has(n.id),key=hv+'|'+(dim?1:0);
+    const dim=zoomed&&NB&&!NB.has(n.id),key=hv+'|'+(dim?1:0);
     if(el._k!==key){el._k=key;el.style.background=halo(hv,dim?.3:1)}
     el.style.display='block';el.style.width=el.style.height=sz.toFixed(0)+'px';
     el.style.transform=`translate(${(p.x-sz/2).toFixed(1)}px,${(p.y-sz/2).toFixed(1)}px)`;
@@ -666,12 +667,12 @@ function drawNet(){
   if(k!==layoutKey){P=layout(V.nodes,V.links,W,H);layoutKey=k}
   const nb=focusSet(V),hl=!!nb,deg=degMap(V),z=hl&&zoomed?zoomFor([...nb]):{tx:0,ty:0,s:1};
   let h='',defs='';
-  if(heatOn)V.nodes.forEach((id,i)=>{const p=P[id],hv=heatOf(id);if(!p||hv==null)return;const [r,g,b]=heatRGB(hv),dim=hl&&!nb.has(id);
+  if(heatOn)V.nodes.forEach((id,i)=>{const p=P[id],hv=heatOf(id);if(!p||hv==null)return;const [r,g,b]=heatRGB(hv),dim=hl&&zoomed&&!nb.has(id);
     defs+=`<radialGradient id="hg${i}"><stop offset="0" stop-color="rgb(${r},${g},${b})" stop-opacity="${dim?.2:.85}"/><stop offset=".45" stop-color="rgb(${r},${g},${b})" stop-opacity="${dim?.12:.5}"/><stop offset="1" stop-color="rgb(${r},${g},${b})" stop-opacity="0"/></radialGradient>`;
     h+=`<circle cx="${p.x}" cy="${p.y}" r="${(id===cur&&hl?17:15)*2.6}" fill="url(#hg${i})" pointer-events="none"/>`});
   for(const l of V.links){
     const a=P[l.a],b=P[l.b];if(!a||!b)continue;
-    const on=hl&&(l.a===cur||l.b===cur),dim=hl&&!on;
+    const on=hl&&(l.a===cur||l.b===cur),dim=hl&&zoomed&&!on;
     h+=`<line class="e" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on?'#111':'var(--edge)'}" stroke-opacity="${on?0.95:dim?0.12:0.45}" stroke-width="${(on?3.2:1.6)/z.s}" stroke-dasharray="${DASH[l.level].split(' ').map(v=>v/z.s).join(' ')}" stroke-linecap="round"/>`;
   }
   const rad=id=>id===cur&&hl?17:Math.min(15,8+2.2*Math.sqrt(deg[id]));
@@ -680,7 +681,7 @@ function drawNet(){
     const b=labelBox(id,nb);cands.push({id,x:z.tx+z.s*p.x,y:z.ty+z.s*(p.y+rad(id))+6,w:b.w,h:b.h,prio:pr,b})}
   const show=pickLabels(cands),lb=Object.fromEntries(cands.map(c=>[c.id,c.b]));
   for(const id of V.nodes){
-    const p=P[id];if(!p)continue;const c=byId[id],isC=id===cur&&hl,dim=hl&&!nb.has(id),r=rad(id);
+    const p=P[id];if(!p)continue;const c=byId[id],isC=id===cur&&hl,dim=hl&&zoomed&&!nb.has(id),r=rad(id);
     const col=c.market==='us'?'var(--us)':c.market==='other'?'#8a8a8a':'var(--tw)';
     const b=show.has(id)?lb[id]:null,fs=b?b.fs/z.s:0;
     h+=`<g class="n${isC?' cur':''}" data-id="${esc(id)}" tabindex="0" role="button" aria-label="${esc(c.name)}，${MK[c.market]}${watch.includes(id)?'，自選股':''}" opacity="${dim?0.25:1}">
@@ -723,6 +724,10 @@ function drawCP(){
     return `${r?`<p class="heat"><span class="rvt">${ym}營收 <b>${r.rev.toLocaleString()} 億${r.q?'美元':''}</b>${yo?'・'+yo:''}</span>${spark(r.trend,80,22)}</p>`:''}
     <p class="heat">${h!=null?`<i style="background:${heatCol(h)}"></i>營收 <b>${h}</b>`:''}${ph!=null?`${h!=null?'・':''}<i style="background:${heatCol(ph)}"></i>交易 <b>${ph}</b>`:''}${ch?`・關聯公司 <b>${ch.h}</b>`:''}</p>
     ${h!=null&&ph!=null&&ph-h>=35?`<p class="heat">交易熱度明顯高於營收，股價可能跑在基本面前面</p>`:''}`})()}
+    ${(()=>{const x=c.market==='us'&&US?.ins?.[c.code];if(!x)return'';
+      const usd=v=>v>=1e8?`${(v/1e8).toFixed(1)} 億美元`:v>=1e4?`${Math.round(v/1e4).toLocaleString()} 萬美元`:`${Math.round(v).toLocaleString()} 美元`;
+      const parts=[];if(x.buy)parts.push(`買進 <b>${usd(x.buy)}</b>（${x.nb} 人）`);if(x.sell)parts.push(`賣出 <b>${usd(x.sell)}</b>（${x.ns} 人${x.plan>=.5?'，多為事先排定':''}）`);
+      return `<p class="heat">內部人近 90 天：${parts.length?parts.join('，'):'沒有在市場上買賣'}</p>`})()}
     ${(()=>{const sb=c.market==='us'&&US?.subs?.[c.code];if(!sb||!sb.n)return'';return `<p class="heat">年報列出子公司 <b>${sb.n}</b> 家${sb.ntw?`，台灣 ${sb.ntw} 家`:''}</p>`})()}
     <div class="row"><button class="btn${w?'':' solid'}" id="cpStar" type="button" aria-pressed="${w}">${w?'★ 已加入自選':'加入自選'}</button><button class="link" id="cpRel" type="button">關聯明細</button></div>
     ${CO_TYPES.some(t=>cnt[t])?`<div class="tyrow" role="group" aria-label="資訊類型">${CO_TYPES.filter(t=>cnt[t]).map(t=>`<button class="ty" data-cpt="${t}" aria-pressed="${cpType===t}">${TY[t]}<b>${cnt[t]}</b></button>`).join('')}</div>`:''}

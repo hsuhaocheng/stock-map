@@ -227,14 +227,83 @@ def parse_subs(b):
     return {"n": len(ents), "tw": tw[:12], "ntw": len(tw)}
 
 
-def latest_annual(cik):
-    sub = getj(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
+def latest_annual(cik, sub=None):
+    sub = sub or getj(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
     r = sub.get("filings", {}).get("recent", {})
     for i, f in enumerate(r.get("form", [])):
         if f in ("10-K", "20-F"):
             return {"form": f, "acc": r["accessionNumber"][i], "date": r.get("reportDate", [""])[i] or r["filingDate"][i],
                     "doc": r["primaryDocument"][i]}
     return None
+
+
+F4_DAYS = 90
+F4_MAX = int(os.environ.get("EDGAR_F4_MAX", "500"))
+F4_CACHE = HIST / "form4.json"
+
+
+def form4_list(sub):
+    """Insider reports (Form 4) where this company is the issuer, filed in the last 90 days."""
+    r = sub.get("filings", {}).get("recent", {})
+    since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - F4_DAYS * 86400))
+    out = []
+    for i, f in enumerate(r.get("form", [])):
+        if f == "4" and r["filingDate"][i] >= since:
+            out.append((r["accessionNumber"][i], r["filingDate"][i], r["primaryDocument"][i]))
+    return out
+
+
+def parse_form4(b, cik):
+    """Open-market purchases (code P) and sales (code S) in one Form 4, in US dollars."""
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(b)
+    v = lambda e, path: (e.findtext(path) or "").strip()
+    if v(root, "issuer/issuerCik").lstrip("0") != str(cik):
+        return None
+    owner = v(root, "reportingOwner/reportingOwnerId/rptOwnerName")
+    plan = v(root, "aff10b5One") in ("1", "true")
+    buy = sell = 0.0
+    for t in root.iter("nonDerivativeTransaction"):
+        code = v(t, "transactionCoding/transactionCode")
+        if code not in ("P", "S"):
+            continue
+        try:
+            amt = float(v(t, "transactionAmounts/transactionShares/value") or 0) * float(v(t, "transactionAmounts/transactionPricePerShare/value") or 0)
+        except ValueError:
+            continue
+        if code == "P":
+            buy += amt
+        else:
+            sell += amt
+    return {"o": owner[:60], "b": round(buy), "s": round(sell), "p": plan}
+
+
+def insider(cik, sub, f4, budget):
+    """Summary of the last 90 days, or None while some reports are still unread."""
+    lst = form4_list(sub)
+    nd_ok = True
+    for acc, d, doc in lst:
+        if acc in f4:
+            continue
+        if budget[0] <= 0:
+            nd_ok = False
+            continue
+        raw = doc.split("/")[-1]  # primaryDocument points at the styled view; the XML sits beside it
+        try:
+            res = parse_form4(get(f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace('-', '')}/{raw}"), cik)
+        except Exception as e:
+            stats["errors"] += 1
+            nd_ok = False
+            continue
+        budget[0] -= 1
+        f4[acc] = dict(res or {"x": 1}, d=d)
+    if not nd_ok:
+        return None
+    rows = [f4[a] for a, _, _ in lst if "x" not in f4[a]]
+    buy = sum(r["b"] for r in rows); sell = sum(r["s"] for r in rows)
+    return {"buy": buy, "sell": sell, "nb": len({r["o"] for r in rows if r["b"]}), "ns": len({r["o"] for r in rows if r["s"]}),
+            "plan": round(sum(r["s"] for r in rows if r["p"]) / sell, 2) if sell else 0, "n": len(lst),
+            "upto": time.strftime("%Y-%m-%d", time.gmtime())}
 
 
 def exhibit(cik, acc, form):
@@ -407,15 +476,29 @@ def main():
     # check oldest-checked first so every company is revisited in turn
     order.sort(key=lambda t: (t not in mine, cache.get(str(t2cik[t]), {}).get("checked", "")))
     docs = 0
+    f4 = json.loads(F4_CACHE.read_text()) if F4_CACHE.exists() else {}
+    budget = [F4_MAX]
     for t in order:
-        if docs >= MAX_DOCS or time.time() - T0 > TIME_LIMIT:
+        if time.time() - T0 > TIME_LIMIT or (docs >= MAX_DOCS and budget[0] <= 0):
             break
         cik = t2cik[t]
         ent = cache.get(str(cik), {})
         try:
-            f = latest_annual(cik)
+            sub = getj(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
+            f = latest_annual(cik, sub)
         except Exception as e:
             stats["errors"] += 1
+            continue
+        try:
+            ins = insider(cik, sub, f4, budget)
+            if ins is not None:
+                ent["ins"] = ins
+        except Exception as e:
+            stats["errors"] += 1
+            print("insider", t, "failed:", str(e)[:100])
+        if docs >= MAX_DOCS:
+            ent["ticker"] = t
+            cache[str(cik)] = ent
             continue
         ent["checked"] = time.strftime("%Y-%m-%d %H:%M", time.gmtime())
         ent["ticker"] = t
@@ -443,8 +526,16 @@ def main():
         ent.pop("none", None)
         cache[str(cik)] = ent
     CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")))
+    cut = time.strftime("%Y-%m-%d", time.gmtime(time.time() - (F4_DAYS + 10) * 86400))
+    f4 = {a: r for a, r in f4.items() if r.get("d", "") >= cut}
+    F4_CACHE.write_text(json.dumps(f4, ensure_ascii=False, separators=(",", ":")))
 
-    subs, links = {}, []
+    subs, links, ins = {}, [], {}
+    old_ins = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * 86400))
+    for cik, e in cache.items():
+        t = cik2t.get(int(cik)) or e.get("ticker")
+        if t and e.get("ins") and e["ins"].get("upto", "") >= old_ins:  # a summary more than a week old is dropped
+            ins[t] = e["ins"]
     for cik, e in cache.items():
         t = cik2t.get(int(cik)) or e.get("ticker")
         if not t or "acc" not in e:
@@ -458,14 +549,14 @@ def main():
             links.append({"a": a, "b": b, "type": "合作夥伴" if h["kind"] == "part" else "客戶", "label": label_of(h["kind"], h["quote"]), "quote": h["quote"],
                           "url": e["url"], "date": e["date"], "form": e["form"], "us": t})
     read = sum(1 for e in cache.values() if "acc" in e)
-    out = {"float": {t: round(v) for t, v in flt.items()}, "rev": rev, "subs": subs, "links": links,
+    out = {"float": {t: round(v) for t, v in flt.items()}, "rev": rev, "subs": subs, "links": links, "ins": ins,
            "names": {t: names[t] for t in set(subs) | {l["us"] for l in links} | set(rev) if t in names},
            "tw_names": {c: n for c, n, _ in tw},
            "coverage": {"universe": len(order), "read": read},
            "note": "美國證管會 EDGAR 公開資料（年報、財報 XBRL）。"}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     print(f"edgar: read {docs} new annual reports this run, {read} in cache of {len(order)}; "
-          f"{len(subs)} with subsidiaries, {len(links)} TW links; requests {stats['requests']} errors {stats['errors']} "
+          f"{len(subs)} with subsidiaries, {len(links)} TW links; insider summaries {len(ins)} (form 4 read {F4_MAX - budget[0]}); requests {stats['requests']} errors {stats['errors']} "
           f"{time.time() - T0:.0f}s")
 
 

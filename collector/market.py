@@ -121,6 +121,37 @@ def light_of(score):
     return "紅燈", "red"
 
 
+def ndc_taiex(z, names):
+    """Monthly TAIEX average, one of the official business-cycle signal components (same NDC open-data zip)."""
+    out = []
+    for n in names:
+        if n.startswith(("schema", "manifest")) or not n.lower().endswith(".csv") or "構成項目" not in n:
+            continue
+        raw = z.read(n)
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("big5", "replace")
+        rows = list(csv.DictReader(io.StringIO(text)))
+        if not rows:
+            continue
+        keys = list(rows[0].keys())
+        print("ndc parts", n, keys, file=sys.stderr)
+        k = next((k for k in keys if "股價指數" in k), None)
+        if not k:
+            continue
+        dk = next((k2 for k2 in keys if k2.lower() in ("date", "日期", "年月")), keys[0])
+        for r in rows:
+            v, d = num(r.get(k)), re.sub(r"\D", "", str(r.get(dk) or ""))
+            if v is not None and len(d) >= 6:
+                out.append([f"{d[:4]}-{d[4:6]}", round(v, 2)])
+        if out:
+            break
+    out.sort()
+    print("ndc taiex", len(out), out[-3:], file=sys.stderr)
+    return out
+
+
 def ndc():
     meta = getj("https://data.gov.tw/api/v2/rest/dataset/6099")
     if not meta:
@@ -139,6 +170,7 @@ def ndc():
     except Exception as e:
         print("FAIL ndc download", str(e)[:120], file=sys.stderr)
         return None
+    taiex = []
     if best[1] == "ZIP":
         z = zipfile.ZipFile(io.BytesIO(raw))
         names = z.namelist()
@@ -148,6 +180,7 @@ def ndc():
         if not name:
             return None
         raw, best = z.read(name), (best[0], "CSV")
+        taiex = ndc_taiex(z, names)
     if best[1] == "JSON":
         rows = json.loads(raw)
     else:
@@ -185,7 +218,7 @@ def ndc():
                 lead.append([d[:7].replace("/", "-"), round(v, 2)])
         lead.sort()
     return {"month": m, "score": s, "light": zh, "key": en, "history": [[h[0], h[1], light_of(h[1])[1]] for h in hist[-24:]],
-            "lead": lead[-24:],
+            "lead": lead[-24:], "taiex": taiex[-36:],
             "source": "國家發展委員會 景氣指標及燈號（政府資料開放平臺 6099）"}
 
 

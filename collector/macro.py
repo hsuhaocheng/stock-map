@@ -160,6 +160,22 @@ def oecd_cli():
     return pts[-36:]
 
 
+def oecd_share_us():
+    """OECD monthly share price index for the United States (broad market), OECD Financial market dataset."""
+    raw = get("https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_FINMARK/USA.M.SHARE......"
+              f"?startPeriod={date.today().year - 3}-01&format=csvfilewithlabels")
+    if not raw:
+        return None
+    pts = {}
+    for r in csv.DictReader(io.StringIO(raw.decode("utf-8-sig", "replace"))):
+        d, v = r.get("TIME_PERIOD", ""), num(r.get("OBS_VALUE"))
+        if re.match(r"\d{4}-\d\d", d) and v is not None and r.get("UNIT_MEASURE", "IX") in ("IX", ""):
+            pts[d[:7]] = round(v, 2)
+    out = sorted(pts.items())
+    print("oecd share usa", len(out), out[-3:], file=sys.stderr)
+    return [list(x) for x in out[-36:]] or None
+
+
 def qfii_ratio():
     raw = get("https://openapi.twse.com.tw/v1/fund/MI_QFIIS_cat")
     if not raw:
@@ -252,10 +268,10 @@ def twse_months():
     return hist
 
 
-def flow(stock_m, gold, t10m):
+def flow(stock_m, gold, t10m, tw=None, us=None):
     """Stocks, bonds, gold over the past 12 months, each as its position in that year's range (0 low, 100 high).
     Stocks: equal-weight index of listed stocks' monthly average prices. Bonds: US 10y yield turned upside down (lower yield = higher price)."""
-    months = sorted(set(stock_m or {}) | {d for d, _ in gold or []} | {d for d, _ in t10m or []})
+    months = sorted({d for d, _ in tw or []} | {d for d, _ in gold or []} | {d for d, _ in t10m or []} | (set() if tw else set(stock_m or {})))
     months = [m for m in months if m <= datetime.now(TW).strftime("%Y-%m")][-12:]
     if len(months) < 3:
         return None
@@ -268,14 +284,16 @@ def flow(stock_m, gold, t10m):
         out = [None if v is None else (round(100 * (v - lo) / (hi - lo)) if hi > lo else 50) for v in vals]
         return [None if v is None else 100 - v for v in out] if invert else out
     st = [None] * len(months)
-    if stock_m:  # equal-weight index of the stocks traded in every month shown, then its position in the year
+    if tw:  # official monthly TAIEX average (NDC business-cycle components)
+        st = pos_series(dict(tw))
+    elif stock_m:  # equal-weight index of the stocks traded in every month shown, then its position in the year
         have = [m for m in months if stock_m.get(m)]
         common = set.intersection(*[set(stock_m[m]) for m in have]) if len(have) >= 3 else set()
         if len(common) >= 100:
             import math
             idx = {m: math.exp(sum(math.log(stock_m[m][c] / stock_m[have[0]][c]) for c in common) / len(common)) for m in have}
             st = pos_series(idx)
-    return {"months": months, "stock": st, "bond": pos_series(dict(t10m or []), invert=True), "gold": pos_series(dict(gold or []))}
+    return {"months": months, "stock": st, "us": pos_series(dict(us or [])), "bond": pos_series(dict(t10m or []), invert=True), "gold": pos_series(dict(gold or []))}
 
 
 def main():
@@ -295,6 +313,8 @@ def main():
     t10 = safe(ust10)
     gold, silver = safe(worldbank, (None, None))
     cli = safe(oecd_cli)
+    shus = safe(oecd_share_us) or prev.get("share_us")
+    twx = (mk.get("ndc") or {}).get("taiex") or None
     qf = safe(qfii_ratio)
     eo = safe(export_orders)
     sm = safe(twse_months, {})
@@ -348,7 +368,8 @@ def main():
         "ust10_line": (t10 or [])[-260:] or prev.get("ust10_line"),
         "gold_m": gold or prev.get("gold_m"),
         "ust10_m": monthly(t10) or prev.get("ust10_m"),
-        "flow": safe(lambda: flow(sm, gold or prev.get("gold_m"), monthly(t10) or prev.get("ust10_m"))) or prev.get("flow"),
+        "share_us": shus,
+        "flow": safe(lambda: flow(sm, gold or prev.get("gold_m"), monthly(t10) or prev.get("ust10_m"), twx, shus)) or prev.get("flow"),
         "sources": {
             "usdtwd": "中央銀行 新臺幣對美元銀行間收盤匯率（政府資料開放授權條款第 1 版）",
             "ust10": "U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates",
@@ -357,6 +378,8 @@ def main():
             "qfii": "證交所開放資料 外資及陸資投資類股持股比率",
             "export_orders": "經濟部統計處 外銷訂單（政府資料開放平臺）",
             "stock_m": "證交所開放資料 上市個股月成交資訊",
+            "taiex_m": "國家發展委員會 景氣對策信號構成項目：股價指數（月平均）",
+            "share_us": "OECD Financial market: Share prices (United States, monthly), CC BY 4.0",
         },
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
