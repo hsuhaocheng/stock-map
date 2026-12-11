@@ -360,7 +360,8 @@ def main():
         print("saved snapshot", snap["date"], len(snap["twse"]), len(snap["tpex"]), len(snap["margin"]), file=sys.stderr)
     days = load_history()
     stocks, basis, n = heat(days, mavg)
-    prev = json.loads(OUT.read_text()) if OUT.exists() else {}
+    LAST = HIST.parent / "market_last.json"  # previous output, kept in the history branch
+    prev = json.loads(LAST.read_text()) if LAST.exists() else {}
     out = {
         "generated": datetime.now(TW).isoformat(timespec="seconds"),
         "date": snap["date"] or prev.get("date"),
@@ -375,6 +376,7 @@ def main():
         "note": "股價熱度只描述近期股價走勢、成交熱絡程度與偏離均價的程度，在全市場中的排名（0 到 100），不是買賣建議。",
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+    LAST.write_text(OUT.read_text())
     print("market.json", out["date"], "stocks", len(out["stocks"]), "ndc", (out["ndc"] or {}).get("light"), "temp", out["temp"], file=sys.stderr)
     for c in ("2330", "2327", "2454", "3711"):
         print("sample heat", c, out["stocks"].get(c), file=sys.stderr)

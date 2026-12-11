@@ -71,6 +71,9 @@ def usdtwd():
     raw = get("https://cpx.cbc.gov.tw/api/OpenData/FTDOpenData_Day")
     if not raw:
         return None
+    if not raw.lstrip().startswith(b"["):
+        print("usdtwd: not JSON", raw[:120], file=sys.stderr)
+        return None
     rows = json.loads(raw)
     pts = []
     for r in rows:
@@ -222,17 +225,24 @@ def export_orders():
 
 
 def main():
-    prev = json.loads(OUT.read_text()) if OUT.exists() else {}
+    LAST = DAILY.parent / "last.json"  # previous output, kept in the history branch so a failed source keeps its last value
+    prev = json.loads(LAST.read_text()) if LAST.exists() else {}
     mk = json.loads(MARKET.read_text()) if MARKET.exists() else {}
     daily = json.loads(DAILY.read_text()) if DAILY.exists() else {}
     today = datetime.now(TW).strftime("%Y-%m-%d")
 
-    fx = usdtwd()
-    t10 = ust10()
-    gold, silver = worldbank()
-    cli = oecd_cli()
-    qf = qfii_ratio()
-    eo = export_orders()
+    def safe(f, default=None):
+        try:
+            return f()
+        except Exception as e:
+            print("FAIL", f.__name__, repr(e)[:160], file=sys.stderr)
+            return default
+    fx = safe(usdtwd)
+    t10 = safe(ust10)
+    gold, silver = safe(worldbank, (None, None))
+    cli = safe(oecd_cli)
+    qf = safe(qfii_ratio)
+    eo = safe(export_orders)
 
     # what only exists as "today" is saved so lines build up: market temperature, foreign holding ratio, tech heat
     stocks = mk.get("stocks", {})
@@ -293,6 +303,8 @@ def main():
         },
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+    LAST.parent.mkdir(parents=True, exist_ok=True)
+    LAST.write_text(OUT.read_text())
     print("MACROJSON " + json.dumps(out, ensure_ascii=False, separators=(",", ":")))  # public data only; lets the page be tested offline
     print("macro.json", {k: (v["value"], v["pos"]) for k, v in ind.items()}, "cli", (cli or [None])[-1], file=sys.stderr)
 
