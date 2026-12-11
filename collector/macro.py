@@ -7,6 +7,7 @@
   US leading    OECD Composite Leading Indicator, USA, amplitude adjusted (OECD terms: reuse with credit)
   外資持股比率    TWSE OpenAPI MI_QFIIS_cat (OGDL), saved daily so a trend builds up
   外銷訂單        經濟部統計處 via data.gov.tw (OGDL), when a current resource is listed
+  上市股票月均價    TWSE OpenAPI FMSRFK_ALL 上市個股月成交資訊 (OGDL), months kept in history/macro/stock_m.json
 Daily values the sources give only for "today" are kept in history/macro/daily.json (history branch).
 """
 import csv, io, json, re, sys, time, urllib.request, zipfile
@@ -224,6 +225,59 @@ def export_orders():
     return None
 
 
+def twse_months():
+    """Monthly weighted average price of every listed stock (current year as TWSE gives it), merged into history."""
+    raw = get("https://openapi.twse.com.tw/v1/exchangeReport/FMSRFK_ALL", accept="application/json")
+    rows = json.loads(raw) if raw else []
+    if rows:
+        print("FMSRFK sample", {k: rows[0].get(k) for k in ("Month", "Code", "WeightedAvgPriceAB")}, len(rows), file=sys.stderr)
+    store = R / "history" / "macro" / "stock_m.json"
+    hist = json.loads(store.read_text()) if store.exists() else {}
+    for r in rows:
+        d = re.sub(r"\D", "", str(r.get("Month", "")))
+        code, px = str(r.get("Code", "")).strip(), num(r.get("WeightedAvgPriceAB"))
+        if not d or not re.fullmatch(r"\d{4}", code) or not px:
+            continue
+        if len(d) == 6 and d.startswith("20"):
+            y, m = int(d[:4]), int(d[4:])
+        elif len(d) in (4, 5):
+            y, m = int(d[:3]) + 1911, int(d[3:])
+        else:
+            continue
+        if 1 <= m <= 12:
+            hist.setdefault(f"{y}-{m:02d}", {})[code] = px
+    if hist:
+        store.parent.mkdir(parents=True, exist_ok=True)
+        store.write_text(json.dumps(hist, separators=(",", ":")))
+    return hist
+
+
+def flow(stock_m, gold, t10m):
+    """Stocks, bonds, gold over the past 12 months, each as its position in that year's range (0 low, 100 high).
+    Stocks: equal-weight index of listed stocks' monthly average prices. Bonds: US 10y yield turned upside down (lower yield = higher price)."""
+    months = sorted(set(stock_m or {}) | {d for d, _ in gold or []} | {d for d, _ in t10m or []})
+    months = [m for m in months if m <= datetime.now(TW).strftime("%Y-%m")][-12:]
+    if len(months) < 3:
+        return None
+    def pos_series(m2v, invert=False):
+        vals = [m2v.get(m) for m in months]
+        have = [v for v in vals if v is not None]
+        if len(have) < 3:
+            return [None] * len(months)
+        lo, hi = min(have), max(have)
+        out = [None if v is None else (round(100 * (v - lo) / (hi - lo)) if hi > lo else 50) for v in vals]
+        return [None if v is None else 100 - v for v in out] if invert else out
+    st = [None] * len(months)
+    if stock_m:  # equal-weight index of the stocks traded in every month shown, then its position in the year
+        have = [m for m in months if stock_m.get(m)]
+        common = set.intersection(*[set(stock_m[m]) for m in have]) if len(have) >= 3 else set()
+        if len(common) >= 100:
+            import math
+            idx = {m: math.exp(sum(math.log(stock_m[m][c] / stock_m[have[0]][c]) for c in common) / len(common)) for m in have}
+            st = pos_series(idx)
+    return {"months": months, "stock": st, "bond": pos_series(dict(t10m or []), invert=True), "gold": pos_series(dict(gold or []))}
+
+
 def main():
     LAST = DAILY.parent / "last.json"  # previous output, kept in the history branch so a failed source keeps its last value
     prev = json.loads(LAST.read_text()) if LAST.exists() else {}
@@ -243,6 +297,7 @@ def main():
     cli = safe(oecd_cli)
     qf = safe(qfii_ratio)
     eo = safe(export_orders)
+    sm = safe(twse_months, {})
 
     # what only exists as "today" is saved so lines build up: market temperature, foreign holding ratio, tech heat
     stocks = mk.get("stocks", {})
@@ -293,6 +348,7 @@ def main():
         "ust10_line": (t10 or [])[-260:] or prev.get("ust10_line"),
         "gold_m": gold or prev.get("gold_m"),
         "ust10_m": monthly(t10) or prev.get("ust10_m"),
+        "flow": safe(lambda: flow(sm, gold or prev.get("gold_m"), monthly(t10) or prev.get("ust10_m"))) or prev.get("flow"),
         "sources": {
             "usdtwd": "中央銀行 新臺幣對美元銀行間收盤匯率（政府資料開放授權條款第 1 版）",
             "ust10": "U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates",
@@ -300,6 +356,7 @@ def main():
             "cli_us": "OECD Composite Leading Indicator (USA)",
             "qfii": "證交所開放資料 外資及陸資投資類股持股比率",
             "export_orders": "經濟部統計處 外銷訂單（政府資料開放平臺）",
+            "stock_m": "證交所開放資料 上市個股月成交資訊",
         },
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))

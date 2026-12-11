@@ -156,6 +156,9 @@ body.gated .app{visibility:hidden}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .mgrid>*{background:var(--panel);border-radius:18px;padding:12px 14px;margin:0}
 .mfig{margin:12px 0 4px}.mfig figcaption{font-size:16px;margin-bottom:4px}.mfig figcaption b{font-weight:900}.mfig figcaption small{color:var(--soft);margin-left:6px;font-size:13px}
+.clock line.tw{stroke:#2b2b2b;stroke-width:2}.clock line.tw.old{stroke-opacity:.25}.clock circle.twd{fill:#2b2b2b}.clock circle.twd.old{fill-opacity:.25}
+.clock line.us{stroke:#9a9a9a;stroke-width:1.6}.clock line.us.old{stroke-opacity:.5}.clock circle.usd{fill:#9a9a9a}
+.flow{width:100%;height:auto;display:block;background:#e6e6e6;border-radius:14px}.flow .ax{stroke:#c4c4c4;stroke-width:1}.flow .ax0{stroke:var(--line,#ddd);stroke-width:1}.flow .fl{font-size:12px;font-weight:600}.flow .flv{font-weight:400}.flow .sm{font-size:10px;fill:var(--muted,#777)}
 .clock{width:100%;max-width:240px;display:block;margin:0 auto;background:#e6e6e6;border-radius:14px}
 .clock text{font-size:12px;fill:#6b6b6b}.clock .sm{font-size:11px}.clock .ax{stroke:#c4c4c4;stroke-width:1}
 .clock .trail{fill:none;stroke:#9a9a9a;stroke-width:1.5;stroke-dasharray:3 3}.clock .us{fill:#9a9a9a;stroke:#fff;stroke-width:1.5}
@@ -353,26 +356,67 @@ const MAC=D.macro||null;
 const ym2=d=>{const s=String(d).replace('-','');return `${s.slice(0,4)}/${+s.slice(4,6)}`};
 function cycleClock(){
   const N=MKT&&MKT.ndc,L=N&&N.lead||[];if(L.length<3)return'';
-  const pts=L.slice(-13).map((x,i,a)=>i?{m:x[0],lvl:x[1],d:x[1]-a[i-1][1]}:null).filter(Boolean);
-  const S=220,c=S/2,mx=Math.max(1.5,...pts.map(p=>Math.abs(p.lvl-100))),md=Math.max(.3,...pts.map(p=>Math.abs(p.d)));
-  const X=v=>c+(v-100)/mx*(c-26),Y=v=>c-v/md*(c-26);
+  const prep=A=>A.slice(-13).map((x,i,a)=>i?{m:x[0],lvl:x[1],d:x[1]-a[i-1][1]}:null).filter(Boolean);
+  const pts=prep(L),usPts=prep(MAC&&MAC.cli_us||[]);
+  const S=240,c=S/2,R=c-30;
+  // each line on its own scale, so the quadrant (stage) and the direction read the same for Taiwan and the US
+  const scale=P=>({mx:Math.max(.2,...P.map(p=>Math.abs(p.lvl-100))),md:Math.max(.03,...P.map(p=>Math.abs(p.d)))});
+  const xy=(p,k)=>[c+(p.lvl-100)/k.mx*R,c-p.d/k.md*R];
   const stage=p=>p.lvl>=100?(p.d>=0?'擴張':'趨緩'):(p.d>=0?'復甦':'衰退');
-  const last=pts[pts.length-1],light=N.history?.find(h=>h[0]===last.m)?.[2]||N.key,t=MKT.temp;
-  const us=(MAC&&MAC.cli_us||[]).slice(-2),usP=us.length===2?{lvl:us[1][1],d:us[1][1]-us[0][1]}:null;
-  const tr=pts.map(p=>`${X(p.lvl).toFixed(1)},${Y(p.d).toFixed(1)}`).join(' ');
-  const glow=t?`<circle cx="${X(last.lvl)}" cy="${Y(last.d)}" r="${14+t.score/7}" fill="url(#cg)"/>`:'';
+  const last=pts[pts.length-1],light=N.history?.find(h=>h[0]===last.m)?.[2]||N.key,t=MKT.temp,k=scale(pts);
+  const trim=(a,b,r)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);return L>r+2?[b[0]-dx/L*r,b[1]-dy/L*r]:b};
+  const f=v=>v.toFixed(1),mlab=m=>`${m.slice(2,4)}/${+m.slice(5)}`;
+  const path=(P,k,cls,from,endR)=>{let o='';const Q=P.map(p=>xy(p,k));
+    for(let i=Math.max(1,from);i<Q.length;i++){const old=i<=Q.length-7,e=i===Q.length-1?trim(Q[i-1],Q[i],endR):Q[i];
+      o+=`<line x1="${f(Q[i-1][0])}" y1="${f(Q[i-1][1])}" x2="${f(e[0])}" y2="${f(e[1])}" class="${cls}${old?' old':''}"${i===Q.length-1?` marker-end="url(#ar${cls})"`:''}/>`}
+    Q.slice(Math.max(0,from),-1).forEach((q,i)=>{const j=i+Math.max(0,from);o+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="2.6" class="${cls}d${j<=Q.length-7?' old':''}"/>`});
+    return{o,Q}};
+  const tw=path(pts,k,'tw',1,11),Q=tw.Q,lq=Q[Q.length-1];
+  const labs=[0,Q.length-7].filter(i=>i>=0&&i<Q.length-1).map(i=>`<text x="${f(Q[i][0]+5)}" y="${f(Q[i][1]-6)}" class="sm">${mlab(pts[i].m)}</text>`).join('');
+  let us='';
+  if(usPts.length>=3){const ku=scale(usPts),u=path(usPts,ku,'us',usPts.length-6,7),uq=u.Q[u.Q.length-1];
+    us=`${u.o}<circle cx="${f(uq[0])}" cy="${f(uq[1])}" r="5.5" class="us"/><text x="${f(uq[0]+8)}" y="${f(uq[1]+4)}" class="sm">美</text>`}
+  const glow=t?`<circle cx="${f(lq[0])}" cy="${f(lq[1])}" r="${14+t.score/7}" fill="url(#cg)"/>`:'';
   const [r,g,b]=t?heatRGB(t.score):[200,200,200];
   return `<figure class="mfig"><figcaption>景氣時鐘 <b>${stage(last)}</b><small>${ym2(last.m)}</small></figcaption>
-  <svg viewBox="0 0 ${S} ${S}" class="clock" role="img" aria-label="景氣循環位置：${stage(last)}">
-   <defs><radialGradient id="cg"><stop offset="0" stop-color="rgb(${r},${g},${b})" stop-opacity=".85"/><stop offset="1" stop-color="rgb(${r},${g},${b})" stop-opacity="0"/></radialGradient></defs>
+  <svg viewBox="0 0 ${S} ${S}" class="clock" role="img" aria-label="景氣循環位置：${stage(last)}，過去一年的走法">
+   <defs><radialGradient id="cg"><stop offset="0" stop-color="rgb(${r},${g},${b})" stop-opacity=".85"/><stop offset="1" stop-color="rgb(${r},${g},${b})" stop-opacity="0"/></radialGradient>
+    <marker id="artw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2b2b2b"/></marker>
+    <marker id="arus" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9a9a9a"/></marker></defs>
    <line x1="${c}" y1="8" x2="${c}" y2="${S-8}" class="ax"/><line x1="8" y1="${c}" x2="${S-8}" y2="${c}" class="ax"/>
    <text x="${S-10}" y="22" text-anchor="end">擴張</text><text x="${S-10}" y="${S-12}" text-anchor="end">趨緩</text>
    <text x="10" y="${S-12}">衰退</text><text x="10" y="22">復甦</text>
-   <polyline points="${tr}" class="trail"/>
-   ${usP?`<circle cx="${X(Math.max(100-mx,Math.min(100+mx,usP.lvl)))}" cy="${Y(Math.max(-md,Math.min(md,usP.d)))}" r="6" class="us"/><text x="${X(Math.max(100-mx,Math.min(100+mx,usP.lvl)))+9}" y="${Y(Math.max(-md,Math.min(md,usP.d)))+4}" class="sm">美</text>`:''}
-   ${glow}<circle cx="${X(last.lvl)}" cy="${Y(last.d)}" r="8" fill="${LIGHT[light]||'#888'}" stroke="#fff" stroke-width="2"/>
+   ${us}${tw.o}${labs}
+   ${glow}<circle cx="${f(lq[0])}" cy="${f(lq[1])}" r="8" fill="${LIGHT[light]||'#888'}" stroke="#fff" stroke-width="2"/>
   </svg>
-  <p class="mcap">點的位置是台灣景氣循環階段（國發會領先指標），顏色是當月景氣燈號，外圈越暖代表股市越熱。${usP?'灰點是美國（OECD 領先指標）。':''}</p></figure>`;
+  <p class="mcap">線是台灣過去一年的走法（國發會領先指標），顏色越深越近期，箭頭是最新一個月的方向；點的顏色是景氣燈號，外圈越暖代表股市越熱。${us?'灰線是美國最近半年（OECD 領先指標），兩條線各用自己的比例畫，看階段和方向就好。':''}</p></figure>`;
+}
+function flowChart(){
+  const F=MAC&&MAC.flow;if(!F||!F.months||F.months.length<3)return quad();
+  const W=300,H=150,pl=8,pr=58,pt=10,pb=22,n=F.months.length,X=i=>pl+i*(W-pl-pr)/(n-1),Y=v=>pt+(100-v)*(H-pt-pb)/100;
+  const S=[['stock','股','#e48f9c'],['bond','債','#7fa7d6'],['gold','金','#c9a43a']];
+  const lastOf=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return[i,a[i]];return null};
+  let lines='',ends=[];
+  S.forEach(([k,nm,col])=>{const a=F[k]||[];let seg=[],o='';
+    a.forEach((v,i)=>{if(v==null){if(seg.length>1)o+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;seg=[];return}seg.push(`${X(i).toFixed(1)},${Y(v).toFixed(1)}`)});
+    if(seg.length>1)o+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    const e=lastOf(a);if(e){o+=`<circle cx="${X(e[0]).toFixed(1)}" cy="${Y(e[1]).toFixed(1)}" r="3.5" fill="${col}"/>`;ends.push({nm,col,v:e[1],y:Y(e[1])})}
+    lines+=o});
+  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<13)ends[i].y=ends[i-1].y+13;
+  const lab=ends.map(e=>`<text x="${W-pr+8}" y="${(e.y+4).toFixed(1)}" class="fl" fill="${e.col}">${e.nm} <tspan class="flv">${e.v}</tspan></text>`).join('');
+  const up=k=>{const e=lastOf(F[k]||[]);return e?e[1]>=50:null},s=up('stock'),b=up('bond'),g=up('gold');
+  let name='',mean='';
+  if(s!=null&&b!=null&&g!=null){[name,mean]=({'111':['股債金齊漲','資金寬鬆，什麼都漲'],'101':['金股雙漲','資金充沛，或擔心通膨、貨幣貶值'],'110':['股債雙漲','利率往下，景氣還不錯'],'100':['股漲，債金跌','市場願意冒險'],
+    '011':['股跌，債金漲','資金在避險'],'001':['股債雙跌，金漲','擔心通膨或利率上升'],'010':['股跌債漲','景氣轉弱，資金躲進債券'],'000':['股債金齊跌','利率上升，資金在收緊']})[`${+s}${+b}${+g}`]}
+  const ml=m=>`${m.slice(0,4)}/${+m.slice(5)}`;
+  return `<figure class="mfig"><figcaption>資金流向${name?` <b>${name}</b>`:''}</figcaption>
+  <svg viewBox="0 0 ${W} ${H}" class="flow" role="img" aria-label="股、債、金過去一年的位置${name?'：'+name:''}">
+   <line x1="${pl}" x2="${W-pr}" y1="${Y(50)}" y2="${Y(50)}" class="ax" stroke-dasharray="3 4"/>
+   <line x1="${pl}" x2="${W-pr}" y1="${Y(100)}" y2="${Y(100)}" class="ax0"/><line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" class="ax0"/>
+   ${lines}${lab}
+   <text x="${pl}" y="${H-6}" class="sm">${ml(F.months[0])}</text><text x="${W-pr}" y="${H-6}" class="sm" text-anchor="end">${ml(F.months[n-1])}</text>
+  </svg>
+  <p class="mcap">三條線是股、債、金各自在過去一年高低之間的位置，100 是一年最高，0 是最低，虛線以上算漲。股是全部上市股票的平均，債是美國十年期公債（殖利率越低，債券越漲），金是國際金價月均。${mean?`現在：${mean}。`:''}</p></figure>`;
 }
 function quad(){
   if(!MAC||!MKT||!MKT.temp)return'';const I=MAC.ind||{},g=I.gold,b=I.ust10;if(!g&&!b)return'';
@@ -412,7 +456,7 @@ function dual(title,a,b,la,lb,cap){
 function macPanel(){
   const E=MAC&&MAC.export_orders,yoy=E&&E.yoy;
   return `<h2>大環境</h2><div class="mgrid">
-  ${cycleClock()}${quad()}${bars()}
+  ${cycleClock()}${flowChart()}${bars()}
   ${dual('外銷訂單 ＋ 營收',yoy&&yoy.slice(-24),MAC&&MAC.rev_yoy,'外銷訂單年增 %','上市櫃營收年增 %','訂單通常比營收早幾個月，兩條線一起看出產業接下來的方向。')}
   ${dual('台幣匯率 ＋ 外資',MAC&&MAC.fx_line&&MAC.fx_line.slice(-250),MAC&&MAC.daily?.qfii,'美元兌台幣','外資持股比率 %','美元兌台幣往下代表台幣升值，常伴隨外資買進。')}
   ${dual('美債殖利率 ＋ 科技股',MAC&&MAC.ust10_line&&MAC.ust10_line.slice(-250),MAC&&MAC.daily?.tech,'美債十年 %','科技股股價熱度','利率升高時，高成長的科技股通常比較受壓。')}
