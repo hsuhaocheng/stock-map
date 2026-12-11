@@ -6,6 +6,8 @@ Sources (all government open data under OGDL-Taiwan-1.0, attribution required):
     FMTQIK (TAIEX and market turnover), MI_MARGN (margin balances)
   - TPEx OpenAPI: tpex_mainboard_daily_close_quotes, tpex_mainboard_margin_balance, tpex_index
   - NDC 景氣指標及燈號 via data.gov.tw dataset 6099 (monthly business-cycle signal)
+  - P/E, P/B, dividend yield per stock: TWSE dataset 11547 and TPEx dataset 11373, both found through the
+    data.gov.tw dataset API (the open-data distributions those exchanges license under OGDL)
 Each run saves one snapshot per trading day into history/tw/<yyyymmdd>.json (the history branch), so
 20/60/120-day measures build up over time. Until enough days exist, the heat uses what is available today
 (close vs monthly average). Writes data/market.json. Network failures leave the previous file in place.
@@ -356,11 +358,13 @@ def revenue():
     clip = lambda v: None if v is None else max(-80.0, min(200.0, v))
     r1 = pct_rank({c: clip(r["yoy"]) for c, r in rows.items()})
     r2 = pct_rank({c: clip(r["ytd"]) for c, r in rows.items()})
-    hist = {}
+    hist, y3 = {}, {}
     for f in sorted(REVH.glob("*.json"))[-13:]:  # last 13 months, for a small trend line
         d = json.loads(f.read_text())
         for c, v in d.items():
             hist.setdefault(c, []).append(round(v[0] / 1e5, 1))  # 億元
+            if v[1] is not None:
+                y3.setdefault(c, []).append([f.stem, round(v[1], 1)])
     out = {}
     for c, r in rows.items():
         vs = [x[c] for x in (r1, r2) if c in x]
@@ -370,6 +374,8 @@ def revenue():
                   "yoy": r["yoy"], "ytd": r["ytd"]}
         if r["i"]:
             out[c]["i"] = r["i"]
+        if len(y3.get(c, [])) > 1:
+            out[c]["y3"] = y3[c][-3:]
         if len(hist.get(c, [])) > 1:
             out[c]["trend"] = hist[c]
     from collections import Counter
@@ -401,6 +407,50 @@ def market_temp(days, snap, mavg, stocks):
     return {"score": t, "label": label, "parts": parts}
 
 
+def gov_csv(ds):
+    """Rows of the CSV distribution of a data.gov.tw dataset (resolved through the platform's own API)."""
+    meta = getj(f"https://data.gov.tw/api/v2/rest/dataset/{ds}")
+    for d in (meta or {}).get("result", {}).get("distribution", []):
+        url = d.get("resourceDownloadUrl") or ""
+        if (d.get("resourceFormat") or "").upper() != "CSV" or not url.startswith("http"):
+            continue
+        print("dataset", ds, url, file=sys.stderr)
+        raw = get(url.replace("http://", "https://", 1))
+        for enc in ("utf-8-sig", "big5", "cp950"):
+            try:
+                text = raw.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        lines = text.splitlines()
+        head = next((i for i, l in enumerate(lines[:10]) if "代號" in l), 0)  # some files have a title line first
+        return list(csv.DictReader(io.StringIO("\n".join(lines[head:]))))
+    return []
+
+
+def valuation():
+    """P/E, P/B and dividend yield of every listed (data.gov.tw 11547) and OTC (11373) stock, government open data."""
+    out = {}
+    for ds in ("11547", "11373"):
+        try:
+            rows = gov_csv(ds)
+        except Exception as e:
+            print("FAIL valuation", ds, str(e)[:120], file=sys.stderr)
+            continue
+        if rows:
+            print("valuation keys", ds, list(rows[0].keys()), file=sys.stderr)
+        for r in rows:
+            c = str(rcol(r, "證券代號", "股票代號", "代號")).strip().strip('="')
+            if not STOCK.match(c):
+                continue
+            pe, pb, dy = num(rcol(r, "本益比")), num(rcol(r, "股價淨值比", "淨值比")), num(rcol(r, "殖利率"))
+            if pe is None and pb is None:
+                continue
+            out[c] = [pe, pb, dy]
+    print("valuation", len(out), {c: out.get(c) for c in ("2330", "2327", "6510")}, file=sys.stderr)
+    return out or None
+
+
 def main():
     snap = snapshot()
     mavg = monthly_avg()
@@ -429,6 +479,8 @@ def main():
         "taiex": snap.get("taiex") or prev.get("taiex"),
         "stocks": stocks or prev.get("stocks", {}),
         "rev": revenue() or prev.get("rev", {}),
+        "val": valuation() or prev.get("val"),
+        "val_date": datetime.now(TW).strftime("%Y-%m-%d"),
         "rev_note": "營收熱度：最新月營收年增率與今年累計年增率，在全部上市櫃公司中的排名（0 到 100）。",
         "note": "股價熱度只描述近期股價走勢、成交熱絡程度與偏離均價的程度，在全市場中的排名（0 到 100），不是買賣建議。",
     }

@@ -76,6 +76,8 @@ def main():
     f = HIST / "links.json"
     old = json.loads(f.read_text()) if f.exists() else {"links": {}, "seen": []}
     seen = set(old["seen"])
+    LF = HIST / "latest.json"
+    latest = json.loads(LF.read_text()) if LF.exists() else {}
     links = old["links"]
     read = added = 0
     for r in data:
@@ -88,9 +90,16 @@ def main():
             continue
         seen.add(key)
         read += 1
-        if SKIP.search(subj):
-            continue
-        kind = next(((k, t) for k, t, p in KINDS if p.search(subj)), None)
+        d0 = str(r.get("發言日期", "")).strip()
+        d0 = f"{int(d0[:-4]) + 1911}-{d0[-4:-2]}-{d0[-2:]}" if re.fullmatch(r"\d{7}", d0) else d0
+        kind = None if SKIP.search(subj) else next(((k, t) for k, t, p in KINDS if p.search(subj)), None)
+        lt = latest.setdefault(a, {})
+        if d0 >= (lt.get("m") or ["", ""])[0]:
+            lt["m"] = [d0, raw[:80], 1 if kind else 0]  # 1: a deal-type notice (merger, partnership, guarantee, loan, trade)
+        if re.search(r"法人說明會|法說會|業績說明會", subj):
+            m = re.search(r"(?:召開)?法人說明會之?日期[：:]\s*(\d{2,3})[/年.](\d{1,2})[/月.](\d{1,2})", desc)
+            ev = f"{int(m.group(1)) + 1911}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else ""
+            lt["call"] = [d0, ev]
         if not kind:
             continue
         found = set()
@@ -117,9 +126,10 @@ def main():
                 added += 1
                 e = links[k] = {"a": a, "b": b, "kind": kind[0], "type": kind[1], "n": 0}
             e.update(n=e["n"] + 1, date=d, quote=raw[:120])
+    LF.write_text(json.dumps(latest, ensure_ascii=False, separators=(",", ":")))
     old["seen"] = sorted(seen)[-20000:]
     f.write_text(json.dumps(old, ensure_ascii=False, separators=(",", ":")))
-    out = {"links": list(links.values()), "names": {c: NM[c][1] for l in links.values() for c in (l["a"], l["b"]) if c in NM}}
+    out = {"latest": latest, "links": list(links.values()), "names": {c: NM[c][1] for l in links.values() for c in (l["a"], l["b"]) if c in NM}}
     (R / "data/material.json").write_text(json.dumps(out, ensure_ascii=False))
     from collections import Counter
     print("material read", read, "of", len(data), "new pairs", added, "total", len(links),

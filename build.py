@@ -39,8 +39,10 @@ if rel.exists():
         added += 1
     print("auto links", added, "companies", len(G["companies"]))
 mt = R / "data/material.json"  # counterparties named in TWSE material announcements (collector/material.py)
+data["notice"] = None
 if mt.exists():
     MT = json.loads(mt.read_text())
+    data["notice"] = MT.get("latest")  # each company's latest notice and earnings-call notice, for its fact rows
     G = data["graph"]
     have = {c["id"] for c in G["companies"]}
     linked = {frozenset((l["a"], l["b"])) for l in G["links"]}
