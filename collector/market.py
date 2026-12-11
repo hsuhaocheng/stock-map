@@ -10,7 +10,7 @@ Each run saves one snapshot per trading day into history/tw/<yyyymmdd>.json (the
 20/60/120-day measures build up over time. Until enough days exist, the heat uses what is available today
 (close vs monthly average). Writes data/market.json. Network failures leave the previous file in place.
 """
-import csv, io, json, statistics, sys, urllib.request
+import csv, io, json, re, statistics, sys, urllib.request, zipfile
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -19,6 +19,7 @@ HIST = R / "history" / "tw"
 OUT = R / "data" / "market.json"
 UA = "stock-map/0.1 (personal, non-commercial)"
 TW = timezone(timedelta(hours=8))
+STOCK = re.compile(r"^\d{4}$")  # ordinary shares only (no warrants, ETFs, bonds), so ranks compare like with like
 
 
 def get(url, timeout=90):
@@ -64,7 +65,7 @@ def snapshot():
     rows = getj("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL") or []
     for r in rows:
         c, cl, v = r.get("Code"), num(r.get("ClosingPrice")), num(r.get("TradeVolume"))
-        if c and cl:
+        if c and cl and STOCK.match(c):
             snap["twse"][c] = [cl, v or 0]
         snap["date"] = snap["date"] or roc(r.get("Date"))
     rows = getj("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes") or []
@@ -74,13 +75,13 @@ def snapshot():
         c = pick(r, "SecuritiesCompanyCode", "Code", "代號")
         cl = num(pick(r, "Close", "ClosingPrice", "收盤"))
         v = num(pick(r, "TradingShares", "TradeVolume", "成交股數"))
-        if c and cl:
+        if c and cl and STOCK.match(c):
             snap["tpex"][c] = [cl, v or 0]
         snap["date"] = snap["date"] or roc(pick(r, "Date", "日期"))
     rows = getj("https://openapi.twse.com.tw/v1/exchangeReport/MI_MARGN") or []
     for r in rows:
         c, m = r.get("股票代號"), num(r.get("融資今日餘額"))
-        if c and m is not None:
+        if c and m is not None and STOCK.match(c):
             snap["margin"][c] = m
     rows = getj("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_margin_balance") or []
     if rows:
@@ -88,7 +89,7 @@ def snapshot():
     for r in rows:
         c = pick(r, "SecuritiesCompanyCode", "Code", "代號")
         m = num(pick(r, "MarginPurchaseBalance", "融資餘額", "MarginBalance"))
-        if c and m is not None:
+        if c and m is not None and STOCK.match(c):
             snap["margin"][c] = m
     fm = getj("https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK") or []
     if fm:
@@ -103,7 +104,7 @@ def snapshot():
 
 def monthly_avg():
     rows = getj("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_AVG_ALL") or []
-    return {r["Code"]: (num(r.get("ClosingPrice")), num(r.get("MonthlyAveragePrice"))) for r in rows if r.get("Code")}
+    return {r["Code"]: (num(r.get("ClosingPrice")), num(r.get("MonthlyAveragePrice"))) for r in rows if STOCK.match(r.get("Code") or "")}
 
 
 # ---------- 2. NDC business-cycle signal ----------
@@ -126,7 +127,7 @@ def ndc():
         names = [f.get("name", "") for f in d.get("resourceField", [])]
         url = d.get("resourceDownloadUrl")
         print("ndc resource", d.get("resourceFormat"), url, [n for n in names if "分" in n or "燈" in n or "信號" in n][:4], file=sys.stderr)
-        if url and any("分數" in n or "信號" in n for n in names) and (d.get("resourceFormat") or "").upper() in ("CSV", "JSON"):
+        if url and any("分數" in n or "信號" in n for n in names) and (d.get("resourceFormat") or "").upper() in ("CSV", "JSON", "ZIP"):
             best = best or (url, d.get("resourceFormat").upper())
     if not best:
         return None
@@ -135,16 +136,27 @@ def ndc():
     except Exception as e:
         print("FAIL ndc download", str(e)[:120], file=sys.stderr)
         return None
+    if best[1] == "ZIP":
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        names = z.namelist()
+        print("ndc zip files", names, file=sys.stderr)
+        name = next((n for n in names if n.lower().endswith(".csv")), None)
+        if not name:
+            return None
+        raw, best = z.read(name), (best[0], "CSV")
     if best[1] == "JSON":
         rows = json.loads(raw)
     else:
-        text = raw.decode("utf-8-sig", "replace")
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("big5", "replace")
         rows = list(csv.DictReader(io.StringIO(text)))
     if not rows:
         return None
     keys = list(rows[0].keys())
     print("ndc columns", keys, file=sys.stderr)
-    sk = next((k for k in keys if "綜合判斷分數" in k or ("對策信號" in k and "分" in k)), None)
+    sk = next((k for k in keys if "綜合分數" in k or "綜合判斷分數" in k or ("對策信號" in k and "分" in k)), None)
     dk = next((k for k in keys if k.lower() in ("date", "日期", "年月") or "Date" in k), keys[0])
     if not sk:
         return None
