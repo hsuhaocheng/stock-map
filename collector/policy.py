@@ -60,7 +60,7 @@ POLCTX = re.compile(r"政府|國會|議員|立委|立法院|行政院|經濟部|
                     r"Congress|Senate|House committee|lawmaker|senator|White House|Commerce Department|Treasury|tariff|export control|sanction|"
                     r"subsid|regulator|executive order|hearing|legislation|\bbill\b", re.I)
 # Short Chinese names for what an official item does, first match wins.
-WHAT = [(r"entity list|實體清單", "實體清單"), (r"export control|export administration|出口管制", "出口管制"), (r"outbound investment|對外投資", "對外投資限制"),
+WHAT = [(r"export control|export administration|remote access|出口管制", "出口管制"), (r"entity list|實體清單", "實體清單"), (r"outbound investment|對外投資", "對外投資限制"),
         (r"section 232|232", "232 調查"), (r"section 301|301", "301 調查"), (r"antidumping|anti-dumping|反傾銷", "反傾銷"),
         (r"countervailing|平衡稅", "平衡稅"), (r"tariff|duty|duties|關稅", "關稅"), (r"sanction|制裁", "制裁"),
         (r"exclusion|exempt|豁免|排除", "豁免"), (r"tax credit|抵減|租稅", "租稅優惠"), (r"CHIPS|grant|award|incentive|subsid|補助|獎勵|補貼", "補助"),
@@ -144,7 +144,7 @@ def fr_docs():
             continue  # a trade action about another country only
         kind, w = FR_KIND.get(d.get("type"), ("公告", 1))
         ags = d.get("agencies") or []
-        who = next((FR_WHO[a["slug"]] for a in ags if a.get("slug") in FR_WHO), None) or ("美國總統" if d.get("type") == "Presidential Document" else
+        who = next((FR_WHO[a["slug"]] for a in sorted(ags, key=lambda a: a.get("slug") == "commerce-department") if a.get("slug") in FR_WHO), None) or ("美國總統" if d.get("type") == "Presidential Document" else
                "、".join(a.get("name", "") for a in ags if a.get("name"))[:80])
         it = item("fr", d.get("publication_date", ""), title, d.get("html_url", ""), who, kind, text, w, head=f"{title} {d.get('action') or ''}")
         if it and any(a.get("slug") == "securities-and-exchange-commission" for a in ags) and it["topics"] != ["加密資產"]:
@@ -234,13 +234,35 @@ def roc(d):
     return f"{d.year - 1911}{d:%m%d}"
 
 
+def ly_term_new():
+    """New bill proposals of the current Legislative Yuan term, dated by the day this site first saw them."""
+    term = (NOW.year - 2024) // 4 + 11  # the 11th term started in February 2024
+    url = f"https://data.ly.gov.tw/odw/ID20Action.action?term={term:02d}&sessionPeriod=&sessionTimes=&meetingTimes=&billName=&billOrg=&billProposer=&billCosignatory=&fileType=json"
+    raw = get(url, 150).decode("utf-8-sig", "replace")
+    rows = (json.loads(raw) or {}).get("dataList") or []
+    SF = HIST / "ly_seen.json"
+    first = not SF.exists()
+    seen = set(json.loads(SF.read_text())) if SF.exists() else set()
+    today = NOW.strftime("%Y-%m-%d")
+    new = []
+    for r in rows:
+        k = r.get("billNo") or r.get("billName")
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        if not first:  # on the very first read every bill is old news, so nothing is dated today
+            new.append({**r, "date": today, "billProposer": r.get("billProposer") or r.get("billOrg") or ""})
+    SF.write_text(json.dumps(sorted(seen), ensure_ascii=False))
+    print("ly term", term, "rows", len(rows), "new", len(new), "first read" if first else "", file=sys.stderr)
+    return new
+
+
 def ly_bills():
     url = f"https://www.ly.gov.tw/WebAPI/LegislativeBill.aspx?from={roc(NOW - timedelta(days=DAYS))}&to={roc(NOW)}&mode=json"
     raw = get(url, 90).decode("utf-8-sig", "replace")
     data = json.loads(raw)
-    if not data:  # try the XML form of the same API before giving up
-        x = get(url.replace("mode=json", "mode=xml"), 90).decode("utf-8-sig", "replace")
-        print("ly xml", len(x), x[:300], file=sys.stderr)
+    if not data:  # this API can return nothing; the open-data platform's bill list for the current term is the fallback
+        data = ly_term_new()
     rows = data if isinstance(data, list) else next((v for v in data.values() if isinstance(v, list)), [])
     if not rows:
         print("ly raw", raw[:400], file=sys.stderr)
@@ -253,7 +275,7 @@ def ly_bills():
         d = k("date", "提案日期")
         if re.fullmatch(r"\d{7}", d):
             d = f"{int(d[:3]) + 1911}-{d[3:5]}-{d[5:]}"
-        it = item("ly", d, title, "https://www.ly.gov.tw/Pages/List.aspx?nodeid=153", who[:60], "法律提案", title, 0.5,
+        it = item("ly", d, title, k("pdfUrl", "docUrl") or "https://www.ly.gov.tw/Pages/List.aspx?nodeid=153", who[:60], "法律提案", title, 0.5,
                   {"cosign": k("billCosignatory", "連署提案", "連署人")[:120]})
         if it:
             items.append(it)
