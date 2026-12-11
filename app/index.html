@@ -749,7 +749,7 @@ const ty=i=>i.type||(i.tier===1?'material':'news');
 let cpOpen=false,cpType=null;
 const itemsOf=(id,t)=>N.items.filter(i=>!off.has(i.source)&&!i.tags.length&&i.companies.includes(id)&&ty(i)===t).sort(order);
 // Fact rows and alerts: few lines, each with the date of its data.
-const NOTICE=D.notice||{};
+const NOTICE=D.notice||{};const DIRS=D.directors?.pairs||[];
 const md=d=>d?`${+String(d).slice(5,7)}/${+String(d).slice(8,10)}`:'';
 const sgn=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%';
 function usYoY(t){if(!t||t.length<6)return null;const y=i=>t[t.length-1-i]&&t[t.length-5-i]?t[t.length-1-i]/t[t.length-5-i]-1:null;return[y(1),y(0)]}
@@ -786,6 +786,8 @@ function factRows(c){
     if(p.length)rows.push(`三大法人買賣超：${p.join('・')}<small>（${md(MKT.inst_date)}）</small>`)}
   const n=c.market==='tw'&&NOTICE[c.code];
   if(n?.call)rows.push(n.call[1]?`法說會 <b>${md(n.call[1])}</b><small>（${md(n.call[0])} 公告）</small>`:`法說會公告 <b>${md(n.call[0])}</b>`);
+  const dp=c.market==='tw'?DIRS.filter(p=>p[0]===c.code||p[1]===c.code).map(p=>({o:byId[p[0]===c.code?p[1]:p[0]],h:p[2],k:p[3]})).filter(x=>x.o):[];
+  if(dp.length)rows.push(`<span class="one">共同董事：${dp.slice(0,2).map(x=>`${esc(short(x.o))}<small>（${x.k==='company'?'同一法人董事 ':'同名董事 '}${esc(x.h)}）</small>`).join('・')}${dp.length>2?`<small> 等 ${dp.length} 家</small>`:''}</span>`);
   if(n?.m)rows.push(`<span class="one">重大訊息 ${md(n.m[0])}：${esc(n.m[1])}</span>`);
   return rows.map(x=>`<p class="heat">${x}</p>`).join('')+policyRows(c);
 }

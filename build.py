@@ -122,6 +122,8 @@ for it in data["news"].get("items", []):
         if d:
             it["pol"] = d; npol += 1
 print("news with a policy mark", npol)
+dj = R / "data/directors.json"  # shared directors between companies on the map (collector/directors.py); optional
+data["directors"] = json.loads(dj.read_text()) if dj.exists() else None
 pf = R / "data/policy.json"  # official policy activity by industry (collector/policy.py); optional
 data["policy"] = json.loads(pf.read_text()) if pf.exists() else None
 if data["policy"]:

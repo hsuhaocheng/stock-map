@@ -462,16 +462,15 @@ def institutional():
         c = str(rcol(r, "代號")).strip().strip('="')
         if not STOCK.match(c):
             continue
-        d = str(rcol(r, "日期", "資料日期") or "").strip()
-        if d and not date:
-            m = re.match(r"(\d{2,4})\D?(\d{1,2})\D?(\d{1,2})", d)
-            if m:
-                y = int(m[1]) + (1911 if int(m[1]) < 1000 else 0)
-                date = f"{y}-{int(m[2]):02d}-{int(m[3]):02d}"
-        f = num(rcol(r, "外資及陸資(不含外資自營商)-買賣超", "外資及陸資-買賣超", "外資及陸資買賣超", "外資-買賣超", "外資買賣超"))
-        t = num(rcol(r, "投信-買賣超", "投信買賣超"))
-        dl = num(rcol(r, "自營商-買賣超", "自營商買賣超", "自營商合計-買賣超"))
-        tot = num(rcol(r, "三大法人買賣超", "合計"))
+        d = re.sub(r"\D", "", str(rcol(r, "資料日期", "日期") or ""))
+        if len(d) in (7, 8) and not date:  # ROC 1151211 or 20261211
+            y = int(d[:-4]) + (1911 if len(d) == 7 else 0)
+            date = f"{y}-{d[-4:-2]}-{d[-2:]}"
+        ex = lambda *ks: next((r[k] for k in ks if r.get(k) not in (None, "")), None)  # exact column names (11856 headers)
+        f = num(ex("外資及陸資買賣超股數"))
+        t = num(ex("投信買賣超股數"))
+        dl = num(ex("自營商買賣超股數"))
+        tot = num(ex("三大法人買賣超股數合計"))
         if f is None and t is None:
             continue
         k = lambda x: None if x is None else round(x / 1000)  # shares → 張

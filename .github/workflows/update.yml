@@ -52,6 +52,10 @@ jobs:
         env:
           CONGRESS_KEY: ${{ secrets.CONGRESS_KEY }}
         run: python3 collector/policy.py
+      - name: 共同董事（政府開放資料：董監事持股明細）
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python3 collector/directors.py
       - name: 大環境指標（匯率、金價、美債、領先指標）
         continue-on-error: true
         run: |
