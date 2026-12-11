@@ -163,14 +163,14 @@ def qfii_ratio():
     rows = json.loads(raw)
     if rows:
         print("qfii keys", list(rows[0].keys()), json.dumps(rows[0], ensure_ascii=False)[:200], file=sys.stderr)
-    best = None
-    for r in rows:
-        name = " ".join(str(v) for v in r.values())
-        vals = [num(v) for v in r.values()]
-        if "總計" in name or "合計" in name or "全部" in name:
-            pct = [v for k, v in r.items() if "比率" in k and num(v) is not None]
-            if pct:
-                best = num(pct[-1])
+    held = total = 0.0
+    for r in rows:  # all stock categories (ETFs left out): foreign-held shares / shares in issue
+        if "ETF" in str(r.get("IndustryCat", "")).upper() or "受益" in str(r.get("IndustryCat", "")):
+            continue
+        a, b = num(r.get("ForeignMainlandAreaShare")), num(r.get("ShareNumber"))
+        if a is not None and b:
+            held += a; total += b
+    best = round(100 * held / total, 2) if total else None
     print("qfii total ratio", best, file=sys.stderr)
     return best
 
@@ -202,19 +202,22 @@ def export_orders():
         pts = {}
         for r in rows:
             item = str(r.get("統計項目", ""))
-            per, v = str(r.get("資料期別", "")), num(r.get("統計值"))
+            per = str(next((v for k, v in r.items() if "資料期" in k), ""))
+            v = num(next((v for k, v in r.items() if k.startswith("統計值") and "美元" in k), None) or r.get("統計值"))
             if v is None or "外銷訂單" not in item and "總" not in item:
                 continue
-            m = re.match(r"(\d{3,4})\D*(\d{1,2})", per)
+            m = re.match(r"(\d{3})(\d{2})$", per.strip()) or re.match(r"(\d{3,4})\D+(\d{1,2})", per)
             if not m:
                 continue
             y = int(m[1]) + (1911 if int(m[1]) < 1000 else 0)
             pts.setdefault(item, []).append([f"{y}-{int(m[2]):02d}", v])
         if pts:
-            k = max(pts, key=lambda x: len(pts[x]))
+            k = "外銷訂單金額" if "外銷訂單金額" in pts else max(pts, key=lambda x: len(pts[x]))
             s = sorted(pts[k])
+            byd = dict(s)
+            yoy = [[d, round(100 * (v / byd[f"{int(d[:4]) - 1}{d[4:]}"] - 1), 1)] for d, v in s if byd.get(f"{int(d[:4]) - 1}{d[4:]}")]
             print("export orders series", k, len(s), s[-1], file=sys.stderr)
-            return {"item": k, "pts": s[-36:]}
+            return {"item": k, "unit": "百萬美元", "pts": s[-36:], "yoy": yoy[-36:]}
     return None
 
 
@@ -247,6 +250,15 @@ def main():
         daily[mk.get("date") or today.replace("-", "")] = rec
         DAILY.parent.mkdir(parents=True, exist_ok=True)
         DAILY.write_text(json.dumps(daily, ensure_ascii=False, separators=(",", ":")))
+    # all listed companies' revenue growth vs a year ago, weighted by size, kept per month
+    revs = [(v["rev"], v["yoy"]) for v in mk.get("rev", {}).values() if v.get("rev") and v.get("yoy") not in (None,) and v["yoy"] > -99]
+    ym = next(iter(mk.get("rev", {}).values()), {}).get("ym")
+    MON = DAILY.parent / "monthly.json"
+    mon = json.loads(MON.read_text()) if MON.exists() else {}
+    if revs and ym:
+        cur = sum(a for a, _ in revs); base = sum(a / (1 + y / 100) for a, y in revs)
+        mon[f"{ym[:4]}-{ym[4:6]}"] = {"revyoy": round(100 * (cur / base - 1), 1)}
+        MON.write_text(json.dumps(mon, ensure_ascii=False, separators=(",", ":")))
     dl = sorted(daily.items())
     dser = lambda key: [[f"{d[:4]}-{d[4:6]}-{d[6:]}", v[key]] for d, v in dl if key in v]
 
@@ -265,6 +277,7 @@ def main():
         "ind": ind,
         "cli_us": cli or prev.get("cli_us"),
         "export_orders": eo or prev.get("export_orders"),
+        "rev_yoy": [[k, v["revyoy"]] for k, v in sorted(mon.items())][-36:],
         "daily": {"temp": dser("temp")[-260:], "qfii": dser("qfii")[-260:], "tech": dser("tech")[-260:]},
         "fx_line": (fx or [])[-260:] or prev.get("fx_line"),
         "ust10_line": (t10 or [])[-260:] or prev.get("ust10_line"),
@@ -280,6 +293,7 @@ def main():
         },
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+    print("MACROJSON " + json.dumps(out, ensure_ascii=False, separators=(",", ":")))  # public data only; lets the page be tested offline
     print("macro.json", {k: (v["value"], v["pos"]) for k, v in ind.items()}, "cli", (cli or [None])[-1], file=sys.stderr)
 
 
