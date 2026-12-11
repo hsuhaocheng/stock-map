@@ -34,7 +34,7 @@ if rel.exists():
         if re.fullmatch(r"\d{7}", d):
             d = f"{int(d[:3]) + 1911}-{d[3:5]}-{d[5:]}"
         G["links"].append({"a": a, "b": b, "label": lab, "type": "持股", "level": "filing", "auto": True,
-                           "evidence": {"source": SRCN[src], "url": "", "date": d, "quote": lab}})
+                           "evidence": {"source": SRCN[src], "url": "", "date": d, "period": f"申報資料（{d}）" if d else "", "quote": lab}})
         linked.add(frozenset((a, b)))
         added += 1
     print("auto links", added, "companies", len(G["companies"]))
@@ -58,10 +58,11 @@ if mt.exists():
         lab = f"{l['type']}（{an}重大訊息" + (f"，{l['n']} 次" if l.get("n", 1) > 1 else "") + "）"
         G["links"].append({"a": a, "b": b, "label": lab, "type": l["type"], "level": "filing", "auto": True,
                            "evidence": {"source": "公開資訊觀測站重大訊息（證交所開放資料）", "url": "https://mops.twse.com.tw/",
-                                        "date": l.get("date", ""), "quote": l.get("quote", "")}})
+                                        "date": l.get("date", ""), "period": f"{l.get('date', '')} 公告", "quote": l.get("quote", "")}})
         linked.add(frozenset((a, b)))
         added += 1
     print("material links", added, "of", len(MT["links"]))
+SHARE = re.compile(r"(\d+(?:\.\d+)?)\s?%\s+of\s+(?:our\s+|its\s+|the\s+company'?s\s+)?(?:total\s+|net\s+|consolidated\s+)?(?:revenue|revenues|sales|net sales)", re.I)
 us = R / "data/us.json"  # SEC EDGAR: US quarterly revenue heat, subsidiaries, TW companies named in US annual reports
 US = json.loads(us.read_text()) if us.exists() else None
 data["us"] = None
@@ -92,8 +93,12 @@ if US:
             have.add(tw)
         un = next((c["name"] for c in G["companies"] if c["id"] == t), t)
         form = "年報（10-K）" if l.get("form") == "10-K" else "年報（20-F）"
-        G["links"].append({"a": a, "b": b, "label": l["label"], "type": l.get("type", "客戶"), "level": "filing", "auto": True, "cust": a,
-                           "evidence": {"source": f"{un} {form}，美國證管會", "url": l["url"], "date": l["date"], "quote": l["quote"]}})
+        nl = {"a": a, "b": b, "label": l["label"], "type": l.get("type", "客戶"), "level": "filing", "auto": True, "cust": a,
+              "evidence": {"source": f"{un} {form}，美國證管會", "url": l["url"], "date": l["date"], "period": f"會計年度（截至 {l['date']}）", "quote": l["quote"]}}
+        m = SHARE.search(l["quote"] or "")
+        if m and float(m.group(1)) <= 100:
+            nl["share"] = float(m.group(1))
+        G["links"].append(nl)
         linked.add(frozenset((a, b)))
         added += 1
     flt = US.get("float", {})
@@ -167,6 +172,11 @@ if fbc:
 html = (R / "app/index.html").read_text().replace("/*DATA*/null", blob).replace("/*FB*/null", fb)
 (R / "dist").mkdir(exist_ok=True)
 (R / "dist/index.html").write_text(html)
+# The same public data as a plain file, readable without signing in (no account or watchlist data is in it).
+pub = {"about": "Stock Map public data: company relations with sources, news headlines, revenue heat, macro indicators. "
+                "Sources and licences are listed under sources. Descriptive only, not investment advice.",
+       "generated": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()), **data}
+(R / "dist/data.json").write_text(json.dumps(pub, ensure_ascii=False, separators=(",", ":")))
 idx = R / "data/index.json"
 if idx.exists():  # full-market search list, fetched by the page on first search
     ix = json.loads(idx.read_text())
@@ -177,6 +187,18 @@ if idx.exists():  # full-market search list, fetched by the page on first search
                 r[3] = US["float"][r[0]]
         rows.sort(key=lambda r: -(r[3] or 0))
     (R / "dist/index.json").write_text(json.dumps(ix, ensure_ascii=False, separators=(",", ":")))
+    # every stock code drawn in the graph is checked against the official listings
+    off = {r[0]: r[1] for r in rows}
+    sec = set(US["names"]) | set(US.get("float", {})) if US else set()
+    bad = []
+    for c in data["graph"]["companies"]:
+        if c.get("auto") or not c.get("code"):
+            continue
+        if c["market"] == "tw" and (c["code"] not in off or not (off[c["code"]][:1] == c["name"][:1] or c["name"] in off[c["code"]] or off[c["code"]] in c["name"])):
+            bad.append((c["code"], c["name"], off.get(c["code"])))
+        if c["market"] == "us" and sec and c["code"] not in sec and c["code"] not in off:
+            bad.append((c["code"], c["name"], "not in SEC list"))
+    print("code check", "all ok" if not bad else bad)
 for f in (R / "app/pwa").iterdir():  # home-screen app files
     if f.name == "sw.js":
         (R / "dist/sw.js").write_text(f.read_text().replace("/*BUILD*/dev", time.strftime("%Y%m%d%H%M%S")))

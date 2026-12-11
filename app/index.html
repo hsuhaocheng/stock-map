@@ -169,6 +169,7 @@ body.gated .app{visibility:hidden}
 .indd{margin-top:10px;padding-top:8px;border-top:1px solid #e0e0e0}.indd p{margin:0 0 6px;font-size:14px}
 .indt{display:flex;flex-wrap:wrap;gap:6px}.indc{border:1px solid #d6d6d6;background:#fff;border-radius:12px;padding:5px 10px;font:inherit;font-size:14px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .indc i{width:9px;height:9px;border-radius:50%;display:inline-block}.indc small{color:var(--soft)}
+.ev.old{color:var(--soft)}
 .mcap{font-size:13px;color:var(--soft);line-height:1.45;margin:6px 0 0}.msrc{margin-top:14px}
 .mbars{margin-top:0}.mbar{display:grid;grid-template-columns:1fr auto 84px 72px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e0e0e0;font-size:15px}
 .mbar small{display:block;color:var(--soft);font-size:11px}.mbar b{font-weight:800;text-align:right}
@@ -553,12 +554,15 @@ function init3D(){
   let ns=[];const mk=a=>{for(const n of ns)n.vx+=((n.market==='us'?120:-80)-n.x)*0.03*a};mk.initialize=x=>{ns=x};
   FG.d3Force('market',mk); // Taiwan companies to one side, US to the other
 }
+// a link's evidence older than two years is drawn gray; a stated revenue share makes the line thicker
+const linkAge=l=>{const d=String(l.evidence?.date||'');if(!/^\d{4}/.test(d))return 0;const t=Date.parse(d.length>=10?d.slice(0,10):d.slice(0,4)+(d.length>=7?'-'+d.slice(5,7)+'-28':'-12-31'));return isNaN(t)?0:(Date.now()-t)/3.156e10};
+const shareMul=l=>l.share?1+Math.min(l.share,40)/12:1;
 function size3D(){const w=figEl.clientWidth,h=figEl.clientHeight;if(w&&h)FG.width(w).height(h)}
 function data3D(V){
   const k=mapMode+'|'+V.nodes.join(',');if(k===netKey)return;netKey=k;
   const old=Object.fromEntries(netNodes.map(n=>[n.id,n])),deg=degMap(V);
   netNodes=V.nodes.map(id=>old[id]?Object.assign(old[id],{deg:deg[id]}):{id,market:byId[id].market,deg:deg[id]});
-  FG.graphData({nodes:netNodes,links:V.links.map(l=>({source:l.a,target:l.b,a:l.a,b:l.b,level:l.level}))});
+  FG.graphData({nodes:netNodes,links:V.links.map(l=>({source:l.a,target:l.b,a:l.a,b:l.b,level:l.level,old:linkAge(l)>2,mul:shareMul(l)}))});
   figEl.querySelector('#lbl').innerHTML=netNodes.map(n=>`<span class="lb" data-lb="${esc(n.id)}" style="display:none"></span>`).join('');
   pendingFit=true;
 }
@@ -566,8 +570,8 @@ function style3D(){
   const V=visible();NB=focusSet(V);const nb=NB,on=l=>nb&&(l.a===cur||l.b===cur),dm=zoomed&&nb; // the rest fades only in 聚焦
   FG.nodeColor(n=>!dm||nb.has(n.id)?COL[n.market]:DIM)
     .nodeVal(n=>nodeVal3D(n,V))
-    .linkColor(l=>on(l)?'#111111':dm?'rgba(60,60,60,0.10)':'rgba(60,60,60,0.35)')
-    .linkWidth(l=>on(l)?WID[l.level]:0);
+    .linkColor(l=>on(l)?(l.old?'#a3a3a3':'#111111'):dm?'rgba(60,60,60,0.10)':'rgba(60,60,60,0.35)')
+    .linkWidth(l=>on(l)?WID[l.level]*l.mul:0);
 }
 function fit3D(){
   if(!FG)return;
@@ -673,7 +677,7 @@ function drawNet(){
   for(const l of V.links){
     const a=P[l.a],b=P[l.b];if(!a||!b)continue;
     const on=hl&&(l.a===cur||l.b===cur),dim=hl&&zoomed&&!on;
-    h+=`<line class="e" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on?'#111':'var(--edge)'}" stroke-opacity="${on?0.95:dim?0.12:0.45}" stroke-width="${(on?3.2:1.6)/z.s}" stroke-dasharray="${DASH[l.level].split(' ').map(v=>v/z.s).join(' ')}" stroke-linecap="round"/>`;
+    const old=linkAge(l)>2;h+=`<line class="e" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on&&!old?'#111':on?'#a3a3a3':'var(--edge)'}" stroke-opacity="${on?0.95:dim?0.12:0.45}" stroke-width="${(on?3.2:1.6)*shareMul(l)/z.s}" stroke-dasharray="${DASH[l.level].split(' ').map(v=>v/z.s).join(' ')}" stroke-linecap="round"/>`;
   }
   const rad=id=>id===cur&&hl?17:Math.min(15,8+2.2*Math.sqrt(deg[id]));
   const cands=[];
@@ -745,7 +749,7 @@ function mapInfo(){
     <h3><span class="dot ${c.market}"></span>${esc(c.name)} <span class="muted">${esc(c.code)}・${MK[c.market]}</span></h3>
     <div class="rel">${esc(role(l,o))}・${esc(l.label)} <span class="lv lv-${l.level}">${LV[l.level]}</span></div>
     ${(c.what||revOf(c.id)?.i)?`<div class="muted">${esc(c.what||revOf(c.id).i)}</div>`:''}
-    <div class="ev">出處：${esc(e.source)}${e.date?'，'+esc(e.date):''}</div>
+    <div class="ev${linkAge(l)>2?' old':''}">出處：${esc(e.source)}${e.period?'，資料期間 '+esc(e.period):e.date?'，'+esc(e.date):''}${linkAge(l)>2?'（已超過兩年，僅供參考）':''}</div>
     ${e.quote&&e.quote!==l.label?`<blockquote>${esc(e.quote)}</blockquote>`:''}
     <div class="row">${e.url?`<a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">原始文件</a>`:''}<button class="btn" data-go="${esc(o)}">切換至${esc(short(c))}</button></div>
   </article>`}).join(''):(byId[cur].stub?'<p class="muted">這檔股票的上下游與持股關係尚未整理，加入自選後仍可追蹤相關新聞。</p>':'<p class="muted">尚無可佐證的關聯。</p>')}</div>`;
@@ -817,7 +821,7 @@ function legendHTML(){
   return `${heatOn&&MKT?`<div class="legend"><span>光暈 冷<span class="hbar"></span>熱</span><span>沒有光暈：暫無資料（未上市，或美股看交易熱度時）</span>${lg}</div>
   <p class="muted">${heatKind==='trade'?`光暈代表交易熱度：股價高於均價的程度、近期走勢、成交量比平常多少，在全部台股中的排名（0 到 100），依${esc(MKT.basis||'')}計算。`:'光暈代表營收熱度：營收比去年成長多少的排名（0 到 100）。台股看最新月營收和今年累計，在全部上市櫃公司中比；美股看最新一季和近四季，在向美國證管會申報的公司中比。'}只描述現況，不是買賣建議。</p>`
   :`<div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span><span class="dot other"></span> 海外／未上市</span><span>★ 自選股</span>${lg}</div>
-  <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>`}`;
+  <p class="muted">${use3D?'線越粗，佐證等級越高；年報寫明營收佔比的關聯會再粗一些。':'實線佐證等級最高，虛線次之，點線最低。'}灰色線代表資料已超過兩年。</p>`}`;
 }
 
 /* ---------- news: one reading card for every item ---------- */

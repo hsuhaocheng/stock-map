@@ -427,6 +427,299 @@
    ],
    "what": "電子零件通路",
    "market": "us"
+  },
+  {
+   "id": "AMZN",
+   "code": "AMZN",
+   "name": "亞馬遜",
+   "aliases": [
+    "亞馬遜",
+    "AMZN"
+   ],
+   "what": "電商、雲端（AWS）",
+   "market": "us"
+  },
+  {
+   "id": "MRVL",
+   "code": "MRVL",
+   "name": "邁威爾",
+   "aliases": [
+    "邁威爾",
+    "MRVL"
+   ],
+   "what": "資料中心晶片、客製化 AI 晶片",
+   "market": "us"
+  },
+  {
+   "id": "Exor",
+   "code": "",
+   "name": "Exor",
+   "aliases": [
+    "Exor"
+   ],
+   "what": "投資控股（荷蘭）",
+   "market": "other"
+  },
+  {
+   "id": "RACE",
+   "code": "RACE",
+   "name": "法拉利",
+   "aliases": [
+    "法拉利",
+    "RACE"
+   ],
+   "what": "跑車",
+   "market": "us"
+  },
+  {
+   "id": "HPQ",
+   "code": "HPQ",
+   "name": "惠普",
+   "aliases": [
+    "惠普",
+    "HPQ"
+   ],
+   "what": "個人電腦、印表機",
+   "market": "us"
+  },
+  {
+   "id": "Bitmain",
+   "code": "",
+   "name": "比特大陸",
+   "aliases": [
+    "比特大陸"
+   ],
+   "what": "比特幣礦機（未上市）",
+   "market": "other"
+  },
+  {
+   "id": "CLSK",
+   "code": "CLSK",
+   "name": "CleanSpark",
+   "aliases": [
+    "CleanSpark",
+    "CLSK"
+   ],
+   "what": "比特幣挖礦",
+   "market": "us"
+  },
+  {
+   "id": "Foundry",
+   "code": "",
+   "name": "Foundry Digital",
+   "aliases": [
+    "Foundry Digital"
+   ],
+   "what": "比特幣礦池（未上市）",
+   "market": "other"
+  },
+  {
+   "id": "COIN",
+   "code": "COIN",
+   "name": "Coinbase",
+   "aliases": [
+    "Coinbase",
+    "COIN"
+   ],
+   "what": "加密貨幣交易所",
+   "market": "us"
+  },
+  {
+   "id": "HIVE",
+   "code": "HIVE",
+   "name": "HIVE Digital",
+   "aliases": [
+    "HIVE Digital",
+    "HIVE"
+   ],
+   "what": "比特幣挖礦、AI 雲端運算",
+   "market": "us"
+  },
+  {
+   "id": "DELL",
+   "code": "DELL",
+   "name": "戴爾",
+   "aliases": [
+    "戴爾",
+    "DELL"
+   ],
+   "what": "伺服器、個人電腦",
+   "market": "us"
+  },
+  {
+   "id": "SMCI",
+   "code": "SMCI",
+   "name": "美超微",
+   "aliases": [
+    "美超微",
+    "SMCI"
+   ],
+   "what": "AI 伺服器",
+   "market": "us"
+  },
+  {
+   "id": "BellCanada",
+   "code": "",
+   "name": "Bell Canada",
+   "aliases": [
+    "Bell Canada"
+   ],
+   "what": "電信（加拿大）",
+   "market": "other"
+  },
+  {
+   "id": "RZLV",
+   "code": "RZLV",
+   "name": "Rezolve AI",
+   "aliases": [
+    "Rezolve AI",
+    "RZLV"
+   ],
+   "what": "零售 AI 軟體",
+   "market": "us"
+  },
+  {
+   "id": "MSFT",
+   "code": "MSFT",
+   "name": "微軟",
+   "aliases": [
+    "微軟",
+    "MSFT"
+   ],
+   "what": "軟體、雲端",
+   "market": "us"
+  },
+  {
+   "id": "GOOGL",
+   "code": "GOOGL",
+   "name": "Alphabet",
+   "aliases": [
+    "Alphabet",
+    "GOOGL"
+   ],
+   "what": "搜尋、雲端（Google）",
+   "market": "us"
+  },
+  {
+   "id": "ANT",
+   "code": "ANT",
+   "name": "Anthropic",
+   "aliases": [
+    "Anthropic",
+    "ANT"
+   ],
+   "what": "AI 模型（Claude）",
+   "market": "us"
+  },
+  {
+   "id": "2412",
+   "code": "2412",
+   "name": "中華電信",
+   "aliases": [
+    "中華電信"
+   ],
+   "what": "電信",
+   "market": "tw"
+  },
+  {
+   "id": "2450",
+   "code": "2450",
+   "name": "神腦",
+   "aliases": [
+    "神腦"
+   ],
+   "what": "通訊產品通路",
+   "market": "tw"
+  },
+  {
+   "id": "6561",
+   "code": "6561",
+   "name": "是方",
+   "aliases": [
+    "是方"
+   ],
+   "what": "資料中心、網路服務",
+   "market": "tw"
+  },
+  {
+   "id": "6510",
+   "code": "6510",
+   "name": "精測",
+   "aliases": [
+    "精測"
+   ],
+   "what": "晶片測試介面（探針卡）",
+   "market": "tw"
+  },
+  {
+   "id": "6526",
+   "code": "6526",
+   "name": "達發",
+   "aliases": [
+    "達發"
+   ],
+   "what": "藍牙、網通晶片",
+   "market": "tw"
+  },
+  {
+   "id": "601231.SS",
+   "code": "",
+   "name": "環旭電子",
+   "aliases": [
+    "環旭電子"
+   ],
+   "what": "電子製造（上海掛牌）",
+   "market": "other"
+  },
+  {
+   "id": "8046",
+   "code": "8046",
+   "name": "南電",
+   "aliases": [
+    "南電"
+   ],
+   "what": "IC 載板",
+   "market": "tw"
+  },
+  {
+   "id": "2481",
+   "code": "2481",
+   "name": "強茂",
+   "aliases": [
+    "強茂"
+   ],
+   "what": "功率分離式元件",
+   "market": "tw"
+  },
+  {
+   "id": "3257",
+   "code": "3257",
+   "name": "虹冠電",
+   "aliases": [
+    "虹冠電"
+   ],
+   "what": "電源管理 IC",
+   "market": "tw"
+  },
+  {
+   "id": "3526",
+   "code": "3526",
+   "name": "凡甲",
+   "aliases": [
+    "凡甲"
+   ],
+   "what": "連接器",
+   "market": "tw"
+  },
+  {
+   "id": "4729",
+   "code": "4729",
+   "name": "熒茂",
+   "aliases": [
+    "熒茂"
+   ],
+   "what": "光學鍍膜、觸控",
+   "market": "tw"
   }
  ],
  "links": [
@@ -439,8 +732,9 @@
    "evidence": {
     "source": "台積電 2025 年報 第八章 關係企業",
     "url": "https://investor.tsmc.com/static/annualReports/2025/chinese/pdf/2025_tsmc_ar_c_ch8.pdf",
-    "date": "2026",
-    "quote": "采鈺科技 持股 67.25%，彩色濾光膜產品相關研究、設計、開發、製造"
+    "date": "2025-12-31",
+    "quote": "采鈺科技 持股 67.25%，彩色濾光膜產品相關研究、設計、開發、製造",
+    "period": "2025 年度"
    }
   },
   {
@@ -453,7 +747,8 @@
     "source": "台積電 2025 年第四季合併財報 附註十三（採用權益法之投資）",
     "url": "https://investor.tsmc.com/sites/ir/financial-report/2025/TSMC%202025Q4%20Consolidated%20Financial%20Statements_C.pdf",
     "date": "2025-12-31",
-    "quote": "精材科技 持股 41%"
+    "quote": "精材科技 持股 41%",
+    "period": "2025 年第四季（截至 2025-12-31）"
    }
   },
   {
@@ -466,7 +761,8 @@
     "source": "台積電 2025 年第四季合併財報 附註十三（採用權益法之投資）",
     "url": "https://investor.tsmc.com/sites/ir/financial-report/2025/TSMC%202025Q4%20Consolidated%20Financial%20Statements_C.pdf",
     "date": "2025-12-31",
-    "quote": "創意電子 持股 35%；另列於台積電 3DFabric 聯盟設計夥伴"
+    "quote": "創意電子 持股 35%；另列於台積電 3DFabric 聯盟設計夥伴",
+    "period": "2025 年第四季（截至 2025-12-31）"
    }
   },
   {
@@ -479,7 +775,8 @@
     "source": "台積電 2025 年第四季合併財報 附註十三（採用權益法之投資）",
     "url": "https://investor.tsmc.com/sites/ir/financial-report/2025/TSMC%202025Q4%20Consolidated%20Financial%20Statements_C.pdf",
     "date": "2025-12-31",
-    "quote": "世界先進積體電路 持股 28%"
+    "quote": "世界先進積體電路 持股 28%",
+    "period": "2025 年第四季（截至 2025-12-31）"
    }
   },
   {
@@ -492,7 +789,8 @@
     "source": "台積電與聯發科共同新聞稿",
     "url": "https://pr.tsmc.com/english/news/3058",
     "date": "2023-09-07",
-    "quote": "聯發科首顆採用台積電 3 奈米製程的晶片開發成功，2024 年量產"
+    "quote": "聯發科首顆採用台積電 3 奈米製程的晶片開發成功，2024 年量產",
+    "period": "2023-09-07 新聞稿"
    },
    "cust": "2454"
   },
@@ -505,8 +803,9 @@
    "evidence": {
     "source": "台積電官網 3DFabric 聯盟名單（封測類）",
     "url": "https://www.tsmc.com/chinese/dedicatedFoundry/oip/3dfabric_alliance",
-    "date": "2026-12 查閱",
-    "quote": "封測夥伴：日月光集團、矽品精密（同屬日月光投控）"
+    "date": "2026-12-11",
+    "quote": "封測夥伴：日月光集團、矽品精密（同屬日月光投控）",
+    "period": "官網現行名單（2026-12-11 查閱）"
    }
   },
   {
@@ -518,8 +817,9 @@
    "evidence": {
     "source": "台積電官網 3DFabric 聯盟名單（載板類）",
     "url": "https://www.tsmc.com/chinese/dedicatedFoundry/oip/3dfabric_alliance",
-    "date": "2026-12 查閱",
-    "quote": "載板夥伴：欣興電子"
+    "date": "2026-12-11",
+    "quote": "載板夥伴：欣興電子",
+    "period": "官網現行名單（2026-12-11 查閱）"
    }
   },
   {
@@ -531,8 +831,9 @@
    "evidence": {
     "source": "台積電官網 3DFabric 聯盟名單（載板類）",
     "url": "https://www.tsmc.com/chinese/dedicatedFoundry/oip/3dfabric_alliance",
-    "date": "2026-12 查閱",
-    "quote": "載板夥伴：景碩"
+    "date": "2026-12-11",
+    "quote": "載板夥伴：景碩",
+    "period": "官網現行名單（2026-12-11 查閱）"
    }
   },
   {
@@ -544,8 +845,9 @@
    "evidence": {
     "source": "台積電官網 3DFabric 聯盟名單（設計服務類）",
     "url": "https://www.tsmc.com/chinese/dedicatedFoundry/oip/3dfabric_alliance",
-    "date": "2026-12 查閱",
-    "quote": "設計服務夥伴：世芯（Alchip）"
+    "date": "2026-12-11",
+    "quote": "設計服務夥伴：世芯（Alchip）",
+    "period": "官網現行名單（2026-12-11 查閱）"
    }
   },
   {
@@ -558,7 +860,8 @@
     "source": "經濟日報",
     "url": "https://money.udn.com/money/story/5607/9763808",
     "date": "2026-09-18",
-    "quote": "帆宣主要客戶為台積電、ASML、應用材料、美光、日月光等（報導內容，非公司公告）"
+    "quote": "帆宣主要客戶為台積電、ASML、應用材料、美光、日月光等（報導內容，非公司公告）",
+    "period": "2026-09-18 報導"
    },
    "cust": "2330"
   },
@@ -572,7 +875,8 @@
     "source": "日月光投控 重大訊息（代子公司矽品公告取得機器設備）",
     "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
     "date": "2026-12-10",
-    "quote": "交易相對人：辛耘企業；交易總金額 NTD 1,271,647,000 元"
+    "quote": "交易相對人：辛耘企業；交易總金額 NTD 1,271,647,000 元",
+    "period": "2026-12-10 公告"
    }
   },
   {
@@ -585,7 +889,8 @@
     "source": "日月光投控 重大訊息（代子公司矽品公告取得機器設備）",
     "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
     "date": "2026-12-10",
-    "quote": "交易相對人：勤友企業；交易總金額 NTD 1,023,024,543 元"
+    "quote": "交易相對人：勤友企業；交易總金額 NTD 1,023,024,543 元",
+    "period": "2026-12-10 公告"
    }
   },
   {
@@ -598,7 +903,8 @@
     "source": "日月光投控 重大訊息（代子公司日月光半導體公告取得機器設備）",
     "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
     "date": "2026-12-10",
-    "quote": "交易相對人：Lam Research International；累計交易總金額 新台幣 1,068,203 仟元"
+    "quote": "交易相對人：Lam Research International；累計交易總金額 新台幣 1,068,203 仟元",
+    "period": "2026-12-10 公告"
    }
   },
   {
@@ -611,7 +917,8 @@
     "source": "聯發科 重大訊息（代重要子公司立錡公告）",
     "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
     "date": "2026-12-10",
-    "quote": "代重要子公司立錡科技股份有限公司公告董事會決議分派股利"
+    "quote": "代重要子公司立錡科技股份有限公司公告董事會決議分派股利",
+    "period": "2026-12-10 公告"
    }
   },
   {
@@ -623,8 +930,9 @@
    "evidence": {
     "source": "輝達 2026 會計年度年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
-    "date": "2026-01-25 年度",
-    "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC（輝達用台積電等晶圓廠生產）"
+    "date": "2026-01-25",
+    "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC（輝達用台積電等晶圓廠生產）",
+    "period": "會計年度（截至 2026-01-25）"
    },
    "cust": "NVDA"
   },
@@ -637,8 +945,9 @@
    "evidence": {
     "source": "輝達 2026 會計年度年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
-    "date": "2026-01-25 年度",
-    "quote": "contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation（代工廠包括鴻海、緯創）"
+    "date": "2026-01-25",
+    "quote": "contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation（代工廠包括鴻海、緯創）",
+    "period": "會計年度（截至 2026-01-25）"
    },
    "cust": "NVDA"
   },
@@ -651,8 +960,9 @@
    "evidence": {
     "source": "輝達 2026 會計年度年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
-    "date": "2026-01-25 年度",
-    "quote": "contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation（代工廠包括鴻海、緯創）"
+    "date": "2026-01-25",
+    "quote": "contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation（代工廠包括鴻海、緯創）",
+    "period": "會計年度（截至 2026-01-25）"
    },
    "cust": "NVDA"
   },
@@ -665,8 +975,9 @@
    "evidence": {
     "source": "超微 2025 年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000018/amd-20251227.htm",
-    "date": "2025-12-27 年度",
-    "quote": "We rely on Taiwan Semiconductor Manufacturing Company Limited (TSMC) for the production of all wafers（7 奈米以下的處理器和顯示晶片全靠台積電）"
+    "date": "2025-12-27",
+    "quote": "We rely on Taiwan Semiconductor Manufacturing Company Limited (TSMC) for the production of all wafers（7 奈米以下的處理器和顯示晶片全靠台積電）",
+    "period": "會計年度（截至 2025-12-27）"
    },
    "cust": "AMD"
   },
@@ -679,8 +990,9 @@
    "evidence": {
     "source": "超微 2025 年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000018/amd-20251227.htm",
-    "date": "2025-12-27 年度",
-    "quote": "we utilize TSMC, United Microelectronics Corporation (UMC) and Samsung Electronics Co., Ltd.（可程式邏輯晶片用台積電、聯電、三星）"
+    "date": "2025-12-27",
+    "quote": "we utilize TSMC, United Microelectronics Corporation (UMC) and Samsung Electronics Co., Ltd.（可程式邏輯晶片用台積電、聯電、三星）",
+    "period": "會計年度（截至 2025-12-27）"
    },
    "cust": "AMD"
   },
@@ -693,8 +1005,9 @@
    "evidence": {
     "source": "超微 2025 年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000018/amd-20251227.htm",
-    "date": "2025-12-27 年度",
-    "quote": "Siliconware Precision Industries Ltd. (SPIL) and King Yuan Electronics Company (KYEC)（矽品、京元電負責封裝測試；矽品屬日月光投控）"
+    "date": "2025-12-27",
+    "quote": "Siliconware Precision Industries Ltd. (SPIL) and King Yuan Electronics Company (KYEC)（矽品、京元電負責封裝測試；矽品屬日月光投控）",
+    "period": "會計年度（截至 2025-12-27）"
    },
    "cust": "AMD"
   },
@@ -707,8 +1020,9 @@
    "evidence": {
     "source": "超微 2025 年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000018/amd-20251227.htm",
-    "date": "2025-12-27 年度",
-    "quote": "Siliconware Precision Industries Ltd. (SPIL) and King Yuan Electronics Company (KYEC)（矽品、京元電負責封裝測試）"
+    "date": "2025-12-27",
+    "quote": "Siliconware Precision Industries Ltd. (SPIL) and King Yuan Electronics Company (KYEC)（矽品、京元電負責封裝測試）",
+    "period": "會計年度（截至 2025-12-27）"
    },
    "cust": "AMD"
   },
@@ -721,8 +1035,9 @@
    "evidence": {
     "source": "博通 2025 會計年度年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/avgo-20251102.htm",
-    "date": "2025-11-02 年度",
-    "quote": "approximately 95% of the wafers manufactured by our CMs were produced by TSMC（約 95% 的晶圓由台積電生產）"
+    "date": "2025-11-02",
+    "quote": "approximately 95% of the wafers manufactured by our CMs were produced by TSMC（約 95% 的晶圓由台積電生產）",
+    "period": "會計年度（截至 2025-11-02）"
    },
    "cust": "AVGO"
   },
@@ -735,8 +1050,9 @@
    "evidence": {
     "source": "博通 2025 會計年度年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/avgo-20251102.htm",
-    "date": "2025-11-02 年度",
-    "quote": "Advanced Semiconductor Engineering, Inc., ... Siliconware Precision Industries Co., Ltd.（封裝測試代工包括日月光、矽品）"
+    "date": "2025-11-02",
+    "quote": "Advanced Semiconductor Engineering, Inc., ... Siliconware Precision Industries Co., Ltd.（封裝測試代工包括日月光、矽品）",
+    "period": "會計年度（截至 2025-11-02）"
    },
    "cust": "AVGO"
   },
@@ -749,8 +1065,9 @@
    "evidence": {
     "source": "博通 2025 會計年度年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/avgo-20251102.htm",
-    "date": "2025-11-02 年度",
-    "quote": "Foxconn Technology Group（封裝測試代工包括富士康科技集團，即鴻海集團）"
+    "date": "2025-11-02",
+    "quote": "Foxconn Technology Group（封裝測試代工包括富士康科技集團，即鴻海集團）",
+    "period": "會計年度（截至 2025-11-02）"
    },
    "cust": "AVGO"
   },
@@ -763,8 +1080,9 @@
    "evidence": {
     "source": "科林研發 2026 會計年度年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/0000707549/000070754926000037/lrcx-20260628.htm",
-    "date": "2026-06-28 年度",
-    "quote": "most significant customers ... and Taiwan Semiconductor Manufacturing Company（台積電名列最重要的客戶之一）"
+    "date": "2026-06-28",
+    "quote": "most significant customers ... and Taiwan Semiconductor Manufacturing Company（台積電名列最重要的客戶之一）",
+    "period": "會計年度（截至 2026-06-28）"
    }
   },
   {
@@ -776,8 +1094,9 @@
    "evidence": {
     "source": "國巨 2026 年第一季合併財報 附註一",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
-    "date": "2026-05-08",
-    "quote": "於 109 年 6 月以現金交割方式取得 KEMET Corporation 100%之股權"
+    "date": "2026-03-31",
+    "quote": "於 109 年 6 月以現金交割方式取得 KEMET Corporation 100%之股權",
+    "period": "2026 年第一季（截至 2026-03-31）"
    }
   },
   {
@@ -789,8 +1108,9 @@
    "evidence": {
     "source": "國巨 2026 年第一季合併財報 附註一",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
-    "date": "2026-05-08",
-    "quote": "奇力新公司成為本公司 100%持股之子公司並終止上市及撤銷公開發行"
+    "date": "2026-03-31",
+    "quote": "奇力新公司成為本公司 100%持股之子公司並終止上市及撤銷公開發行",
+    "period": "2026 年第一季（截至 2026-03-31）"
    }
   },
   {
@@ -802,8 +1122,9 @@
    "evidence": {
     "source": "國巨 2026 年第一季合併財報 附註一",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
-    "date": "2026-05-08",
-    "quote": "於 107 年以現金交割方式分別取得君耀控股股份有限公司及 Pulse Electronics Corporation 100%之股權"
+    "date": "2026-03-31",
+    "quote": "於 107 年以現金交割方式分別取得君耀控股股份有限公司及 Pulse Electronics Corporation 100%之股權",
+    "period": "2026 年第一季（截至 2026-03-31）"
    }
   },
   {
@@ -815,8 +1136,9 @@
    "evidence": {
     "source": "國巨 2026 年第一季合併財報 附註一",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
-    "date": "2026-05-08",
-    "quote": "於 107 年以現金交割方式分別取得君耀控股股份有限公司及 Pulse Electronics Corporation 100%之股權"
+    "date": "2026-03-31",
+    "quote": "於 107 年以現金交割方式分別取得君耀控股股份有限公司及 Pulse Electronics Corporation 100%之股權",
+    "period": "2026 年第一季（截至 2026-03-31）"
    }
   },
   {
@@ -828,8 +1150,9 @@
    "evidence": {
     "source": "國巨 2026 年第一季合併財報 附註一",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
-    "date": "2026-05-08",
-    "quote": "於 115 年 1 月以現金交割方式取得剩餘股權，該交易完成後合併公司持有其 100%股權"
+    "date": "2026-03-31",
+    "quote": "於 115 年 1 月以現金交割方式取得剩餘股權，該交易完成後合併公司持有其 100%股權",
+    "period": "2026 年第一季（截至 2026-03-31）"
    }
   },
   {
@@ -841,8 +1164,9 @@
    "evidence": {
     "source": "國巨 2026 年第一季英文合併財報 Note 1",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/115Q1%E5%9C%8B%E5%B7%A8%E8%8B%B1%E6%96%87%E5%90%88%E4%BD%B5%E8%B2%A1%E5%A0%B1.pdf",
-    "date": "2026-05-08",
-    "quote": "In November 2023, the Group acquired 100% interest of the advanced industrial and telemecanique sensors business division"
+    "date": "2026-03-31",
+    "quote": "In November 2023, the Group acquired 100% interest of the advanced industrial and telemecanique sensors business division",
+    "period": "2026 年第一季（截至 2026-03-31）"
    }
   },
   {
@@ -854,8 +1178,9 @@
    "evidence": {
     "source": "國巨 2025 年報 綜合持股比例表",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/Yageo%202025%20Annual%20Report_c.pdf",
-    "date": "2026",
-    "quote": "凱美電機 直接 7.15%，綜合持股 12.86%"
+    "date": "2025-12-31",
+    "quote": "凱美電機 直接 7.15%，綜合持股 12.86%",
+    "period": "2025 年度"
    }
   },
   {
@@ -868,7 +1193,8 @@
     "source": "國巨 2026 年第一季合併財報 附註十四",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
     "date": "2026-03-31",
-    "quote": "力智電子 21.03%"
+    "quote": "力智電子 21.03%",
+    "period": "2026 年第一季（截至 2026-03-31）"
    }
   },
   {
@@ -881,7 +1207,8 @@
     "source": "國巨 2026 年第一季合併財報 附註十四",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
     "date": "2026-03-31",
-    "quote": "茂達電子 24.01%"
+    "quote": "茂達電子 24.01%",
+    "period": "2026 年第一季（截至 2026-03-31）"
    }
   },
   {
@@ -894,7 +1221,8 @@
     "source": "國巨 2026 年第一季合併財報 附註十四",
     "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
     "date": "2026-03-31",
-    "quote": "富鼎先進 29.93%（多由國巨控制的公司持有）"
+    "quote": "富鼎先進 29.93%（多由國巨控制的公司持有）",
+    "period": "2026 年第一季（截至 2026-03-31）"
    }
   },
   {
@@ -907,7 +1235,8 @@
     "source": "時報資訊 凱美法說會報導",
     "url": "https://wantrich.chinatimes.com/news/20250827900633-420101",
     "date": "2025-08-27",
-    "quote": "凱美為國巨關聯公司…凱美持股6.7％（報導內容，非公司公告）"
+    "quote": "凱美為國巨關聯公司…凱美持股6.7％（報導內容，非公司公告）",
+    "period": "2025-08-27 法說會報導"
    }
   },
   {
@@ -920,7 +1249,8 @@
     "source": "鴻海 倫敦證交所公告",
     "url": "https://www.lse.co.uk/rns/HHPD/to-form-a-semiconductor-joint-venture-xsemi-25qt725oln5b92x.html",
     "date": "2021-05-05",
-    "quote": "announced to enter into a joint venture agreement to form XSemi Corporation（目前持股比例未揭露）"
+    "quote": "announced to enter into a joint venture agreement to form XSemi Corporation（目前持股比例未揭露）",
+    "period": "2021-05-05 公告"
    }
   },
   {
@@ -932,8 +1262,9 @@
    "evidence": {
     "source": "蘋果 2023 財年供應商名單",
     "url": "https://s203.q4cdn.com/367071867/files/doc_downloads/2024/04/Apple-Supplier-List.pdf",
-    "date": "2024-04",
-    "quote": "Yageo Corporation Fujian, Guangdong, Jiangsu, Shanghai China mainland"
+    "date": "2023-09-30",
+    "quote": "Yageo Corporation Fujian, Guangdong, Jiangsu, Shanghai China mainland",
+    "period": "2023 財年"
    },
    "cust": "AAPL"
   },
@@ -946,8 +1277,9 @@
    "evidence": {
     "source": "KEMET 2020 年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/0000887730/000088773020000032/fy2020q4form10-k.htm",
-    "date": "2020",
-    "quote": "TTI, Inc., Arrow Electronics, Inc., Satori Electric Co., Ltd., and Avnet, Inc."
+    "date": "2020-03-31",
+    "quote": "TTI, Inc., Arrow Electronics, Inc., Satori Electric Co., Ltd., and Avnet, Inc.",
+    "period": "2020 會計年度"
    },
    "cust": "ARW"
   },
@@ -960,10 +1292,465 @@
    "evidence": {
     "source": "KEMET 2020 年報（10-K，美國證管會）",
     "url": "https://www.sec.gov/Archives/edgar/data/0000887730/000088773020000032/fy2020q4form10-k.htm",
-    "date": "2020",
-    "quote": "TTI, Inc., Arrow Electronics, Inc., Satori Electric Co., Ltd., and Avnet, Inc."
+    "date": "2020-03-31",
+    "quote": "TTI, Inc., Arrow Electronics, Inc., Satori Electric Co., Ltd., and Avnet, Inc.",
+    "period": "2020 會計年度"
    },
    "cust": "AVT"
+  },
+  {
+   "a": "AMZN",
+   "b": "MRVL",
+   "label": "AWS 是邁威爾客製化 AI 晶片與資料中心半導體的客戶（5 年多世代協議）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "邁威爾 8-K 附件 99.1 新聞稿（美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1835632/000183563224000193/final2024_12x02xmarvell-.htm",
+    "date": "2024-12-02",
+    "period": "2024 年 12 月公告（5 年期協議）",
+    "quote": "This agreement covers a broad range of data center semiconductors from Marvell, including the supply of custom AI products"
+   },
+   "cust": "AMZN"
+  },
+  {
+   "a": "NVDA",
+   "b": "MRVL",
+   "label": "輝達以 20 億美元認購邁威爾 A 系列可轉換特別股（可轉換約 2,180 萬股普通股），另有策略合作",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "邁威爾 2027 會計年度第三季季報（10-Q，美國證管會）",
+    "url": "https://investor.marvell.com/sec-filings/all-sec-filings/content/0001835632-26-000034/mrvl-20261031.htm",
+    "date": "2026-12-01",
+    "period": "截至 2026-10-31 的季度",
+    "quote": "On March 31, 2026, we completed the issuance of Series A Convertible Preferred Stock to NVIDIA for an aggregate purchase price of $2.0 billion."
+   }
+  },
+  {
+   "a": "2330",
+   "b": "MRVL",
+   "label": "邁威爾 2 奈米晶片由台積電代工；邁威爾是台積電客戶",
+   "type": "客戶",
+   "level": "site",
+   "evidence": {
+    "source": "邁威爾官網新聞稿",
+    "url": "https://investor.marvell.com/news-events/press-releases/detail/110/marvell-demonstrates-industrys-leading-2nm-silicon-for-accelerated-infrastructure",
+    "date": "2025-03-03",
+    "period": "2025 年 3 月公告",
+    "quote": "Produced on TSMC's 2nm process, the working silicon is part of the Marvell platform for developing custom XPUs, switches and other technology"
+   },
+   "cust": "MRVL"
+  },
+  {
+   "a": "Exor",
+   "b": "RACE",
+   "label": "Exor 為最大股東，持股約 21.33%、表決權約 32.32%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "法拉利 2025 年度年報（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1648416/000164841626000024/race-20251231.htm",
+    "date": "2026-02-19",
+    "period": "2025 會計年度；持股資料截至 2026-02-04",
+    "quote": "Exor N.V. (“Exor”) is our largest shareholder, holding approximately 21.33 percent of our outstanding common shares and approximately 32.32 percent of our voting power (as of February 4, 2026)."
+   }
+  },
+  {
+   "a": "HPQ",
+   "b": "RACE",
+   "label": "惠普為法拉利 F1 車隊多年期冠名夥伴",
+   "type": "合作夥伴",
+   "level": "site",
+   "evidence": {
+    "source": "法拉利官網新聞稿",
+    "url": "https://www.ferrari.com/en-EN/corporate/articles/ferrari-and-hp-announce-a-title-partnership-corporate",
+    "date": "2024-04-24",
+    "period": "2024 年 4 月公告（多年期）",
+    "quote": "Today, Ferrari and HP Inc. announced a historic, multi-year title partnership."
+   }
+  },
+  {
+   "a": "Bitmain",
+   "b": "CLSK",
+   "label": "本年度購入的礦機多數由 Bitmain 製造",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "CleanSpark 2025 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/827876/000119312525297510/clsk-20250930.htm",
+    "date": "2025-11-25",
+    "period": "截至 2025-09-30 的會計年度",
+    "quote": "Most of the machines we purchased this year were manufactured by Bitmain Technologies Delaware Limited (“Bitmain”), one of the leading manufacturers of bitcoin miners."
+   }
+  },
+  {
+   "a": "Foundry",
+   "b": "CLSK",
+   "label": "礦池營運商是 CleanSpark 目前唯一客戶",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "CleanSpark 2025 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/827876/000119312525297510/clsk-20250930.htm",
+    "date": "2025-11-25",
+    "period": "截至 2025-09-30 的會計年度",
+    "quote": "We currently rely on Foundry Digital’s open access mining pool (“pool”) that supports bitcoin to receive our mining rewards and fees from the network."
+   },
+   "cust": "Foundry"
+  },
+  {
+   "a": "COIN",
+   "b": "CLSK",
+   "label": "Coinbase 保管 CleanSpark 挖得比特幣的錢包",
+   "type": "合作夥伴",
+   "level": "filing",
+   "evidence": {
+    "source": "CleanSpark 2025 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/827876/000119312525297510/clsk-20250930.htm",
+    "date": "2025-11-25",
+    "period": "截至 2025-09-30 的會計年度",
+    "quote": "Our share of bitcoins mined from our pool is initially received by us in wallets we control, which are maintained by Coinbase, Inc. (“Coinbase”), a U.S.-based digital assets exchange."
+   }
+  },
+  {
+   "a": "NVDA",
+   "b": "HIVE",
+   "label": "HIVE 購入輝達 GPU 卡",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "HIVE Digital 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1720424/000106299326002973/form10k.htm",
+    "date": "2026-06-02",
+    "period": "截至 2026-03-31 的會計年度",
+    "quote": "The Company has purchased ASIC equipment manufactured by Bitmain, Canaan and Micro BT. The Company has purchased GPU cards manufactured by Nvidia and AMD, while GPU server cases are manufactured by Dell or Supermicro."
+   }
+  },
+  {
+   "a": "AMD",
+   "b": "HIVE",
+   "label": "HIVE 購入超微 GPU 卡",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "HIVE Digital 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1720424/000106299326002973/form10k.htm",
+    "date": "2026-06-02",
+    "period": "截至 2026-03-31 的會計年度",
+    "quote": "The Company has purchased ASIC equipment manufactured by Bitmain, Canaan and Micro BT. The Company has purchased GPU cards manufactured by Nvidia and AMD, while GPU server cases are manufactured by Dell or Supermicro."
+   }
+  },
+  {
+   "a": "DELL",
+   "b": "HIVE",
+   "label": "GPU 伺服器機殼由戴爾或美超微製造",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "HIVE Digital 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1720424/000106299326002973/form10k.htm",
+    "date": "2026-06-02",
+    "period": "截至 2026-03-31 的會計年度",
+    "quote": "The Company has purchased ASIC equipment manufactured by Bitmain, Canaan and Micro BT. The Company has purchased GPU cards manufactured by Nvidia and AMD, while GPU server cases are manufactured by Dell or Supermicro."
+   }
+  },
+  {
+   "a": "SMCI",
+   "b": "HIVE",
+   "label": "GPU 伺服器機殼由戴爾或美超微製造",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "HIVE Digital 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1720424/000106299326002973/form10k.htm",
+    "date": "2026-06-02",
+    "period": "截至 2026-03-31 的會計年度",
+    "quote": "The Company has purchased ASIC equipment manufactured by Bitmain, Canaan and Micro BT. The Company has purchased GPU cards manufactured by Nvidia and AMD, while GPU server cases are manufactured by Dell or Supermicro."
+   }
+  },
+  {
+   "a": "Bitmain",
+   "b": "HIVE",
+   "label": "HIVE 購入 Bitmain 製造的 ASIC 礦機",
+   "type": "設備供應",
+   "level": "filing",
+   "evidence": {
+    "source": "HIVE Digital 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1720424/000106299326002973/form10k.htm",
+    "date": "2026-06-02",
+    "period": "截至 2026-03-31 的會計年度",
+    "quote": "The Company has purchased ASIC equipment manufactured by Bitmain, Canaan and Micro BT. The Company has purchased GPU cards manufactured by Nvidia and AMD, while GPU server cases are manufactured by Dell or Supermicro."
+   }
+  },
+  {
+   "a": "HIVE",
+   "b": "BellCanada",
+   "label": "HIVE 全資子公司 BUZZ 與 Bell Canada 簽署合作（teaming）協議",
+   "type": "合作夥伴",
+   "level": "filing",
+   "evidence": {
+    "source": "HIVE Digital 2026 會計年度年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1720424/000106299326002973/form10k.htm",
+    "date": "2026-06-02",
+    "period": "截至 2026-03-31 的會計年度；協議 2025 年 8 月簽署",
+    "quote": "In August, 2025, BUZZ, our wholly owned subsidiary, entered into a teaming agreement (the \"Teaming Agreement\") with Bell Canada Inc. (\"Bell\")."
+   }
+  },
+  {
+   "a": "RZLV",
+   "b": "MSFT",
+   "label": "與微軟簽商業協議；Rezolve 承諾 5 年內向微軟支出 1.5 億美元",
+   "type": "合作夥伴",
+   "level": "filing",
+   "evidence": {
+    "source": "Rezolve AI 2025 年度年報（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1920294/000119312526132456/rzlv-20251231.htm",
+    "date": "2026-03-30",
+    "period": "2025 會計年度",
+    "quote": "On October 3, 2024, the Company announced that it entered into a commercial agreement with Microsoft Corporation."
+   }
+  },
+  {
+   "a": "RZLV",
+   "b": "GOOGL",
+   "label": "Google 轉售 Rezolve 的 Brain Suite",
+   "type": "合作夥伴",
+   "level": "filing",
+   "evidence": {
+    "source": "Rezolve AI 2025 年度年報（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1920294/000119312526132456/rzlv-20251231.htm",
+    "date": "2026-03-30",
+    "period": "2025 會計年度",
+    "quote": "On November 20, 2024, the Company announced that it entered into a commercial agreement with Google Cloud EMEA Ltd (“Google”). Through this collaboration, Google will resell Rezolve AI’s Brain Suite."
+   }
+  },
+  {
+   "a": "AMZN",
+   "b": "ANT",
+   "label": "IPO 及私募後亞馬遜持股約 14.7%（亞馬遜可轉債全數轉換則 23.8%）",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "Anthropic 上市申請書第 3 次修正（S-1/A，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074338/anthropicpbc-sx1ax3.htm",
+    "date": "2026-11-17",
+    "period": "以 2026-09-30 股數為基礎、發行後預估",
+    "quote": "Amazon.com, Inc. (together with its affiliates, “Amazon”) and Google LLC will hold … 14.7% and 13.7% of our outstanding capital stock, respectively."
+   }
+  },
+  {
+   "a": "GOOGL",
+   "b": "ANT",
+   "label": "IPO 及私募後 Google LLC（Alphabet 子公司）持股約 13.7%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "Anthropic 上市申請書第 3 次修正（S-1/A，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074338/anthropicpbc-sx1ax3.htm",
+    "date": "2026-11-17",
+    "period": "以 2026-09-30 股數為基礎、發行後預估",
+    "quote": "Amazon.com, Inc. (together with its affiliates, “Amazon”) and Google LLC will hold … 14.7% and 13.7% of our outstanding capital stock, respectively."
+   }
+  },
+  {
+   "a": "NVDA",
+   "b": "ANT",
+   "label": "輝達參與 IPO 同步私募（合計 260 億美元，以 IPO 完成為條件）",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "Anthropic 上市申請書第 3 次修正（S-1/A，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074338/anthropicpbc-sx1ax3.htm",
+    "date": "2026-11-17",
+    "period": "IPO 同步私募協議（2026 年）",
+    "quote": "an agreement with each of Advanced Micro Devices, Inc., Broadcom Inc., Google LLC …, Micron Technology, Inc., Microsoft Corporation, NVIDIA Corporation, and TSMC Partners, Ltd., … to purchase an aggregate of $26.0 billion of our Class N common stock"
+   }
+  },
+  {
+   "a": "MSFT",
+   "b": "ANT",
+   "label": "微軟參與 IPO 同步私募（合計 260 億美元，以 IPO 完成為條件）",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "Anthropic 上市申請書第 3 次修正（S-1/A，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074338/anthropicpbc-sx1ax3.htm",
+    "date": "2026-11-17",
+    "period": "IPO 同步私募協議（2026 年）",
+    "quote": "an agreement with each of Advanced Micro Devices, Inc., Broadcom Inc., Google LLC …, Micron Technology, Inc., Microsoft Corporation, NVIDIA Corporation, and TSMC Partners, Ltd., … to purchase an aggregate of $26.0 billion of our Class N common stock"
+   }
+  },
+  {
+   "a": "2412",
+   "b": "2450",
+   "label": "中華電信合併神腦（持股比例本次未取得）",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "中華電信 2025 年度年報（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1132924/000119312526155848/cht-20251231.htm",
+    "date": "2026-04-15",
+    "period": "2025 會計年度",
+    "quote": "we consolidated the results of operations of SENAO because we have remained in control over SENAO's relevant activities"
+   }
+  },
+  {
+   "a": "2412",
+   "b": "6561",
+   "label": "列於中華電信子公司清單（持股比例本次未取得）",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "中華電信 2025 年度年報附件 8.1 子公司清單（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1132924/000119312526155848/cht-ex8_1.htm",
+    "date": "2026-04-15",
+    "period": "截至 2026-03-31",
+    "quote": "LIST OF SUBSIDIARIES (as of March 31, 2026) … CHIEF Telecom Inc. Taiwan, R.O.C."
+   }
+  },
+  {
+   "a": "2412",
+   "b": "6510",
+   "label": "列於中華電信子公司清單（持股比例本次未取得）",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "中華電信 2025 年度年報附件 8.1 子公司清單（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1132924/000119312526155848/cht-ex8_1.htm",
+    "date": "2026-04-15",
+    "period": "截至 2026-03-31",
+    "quote": "LIST OF SUBSIDIARIES (as of March 31, 2026) … Chunghwa Precision Test Tech. Co., Ltd. Taiwan, R.O.C."
+   }
+  },
+  {
+   "a": "2454",
+   "b": "6526",
+   "label": "聯發科直接持股 66%，另經聯發資本持有 4%",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "聯發科 2026 年第二季合併財務報告（公司官網）",
+    "url": "https://www.mediatek.com/hubfs/MediaTek%20Assets/Pdfs/Financial%20Reports/2026/%E7%AC%AC2%E5%AD%A3%20%E5%90%88%E4%BD%B5%E8%B2%A1%E5%8B%99%E5%A0%B1%E5%91%8A.pdf",
+    "date": "2026-06-30",
+    "period": "2026-01-01 至 2026-06-30；持股截至 2026-06-30",
+    "quote": "聯發科 達發科技(股)公司 研發、生產及銷售 66% 66% 66% -"
+   }
+  },
+  {
+   "a": "NVDA",
+   "b": "2454",
+   "label": "雙方深化 AI 邊緣到雲端運算平台合作（含 GB10 共同設計）",
+   "type": "合作夥伴",
+   "level": "site",
+   "evidence": {
+    "source": "聯發科官網新聞稿",
+    "url": "https://www.mediatek.com/press-room/nvidia-and-mediatek-deepen-long-standing-partnership-to-build-ai-edge-to-cloud-computing-platforms",
+    "date": "2026-08-31",
+    "period": "2026 年 8 月公告",
+    "quote": "NVIDIA and MediaTek today announced a deepening of their longstanding collaboration to build the next generations"
+   }
+  },
+  {
+   "a": "3711",
+   "b": "601231.SS",
+   "label": "日月光投控持有控制權益（比例本文件段落未載明）",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "日月光投控 2025 年度年報（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1122411/000119312526135585/d50802d20f.htm",
+    "date": "2026-04-01",
+    "period": "2025 會計年度",
+    "quote": "an entity currently listed on the Shanghai Stock Exchange under the symbol “601231,”"
+   }
+  },
+  {
+   "a": "3037",
+   "b": "3711",
+   "label": "欣興供應 IC 載板給日月光投控（日月光是其客戶）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "日月光投控 2025 年度年報（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1122411/000119312526135585/d50802d20f.htm",
+    "date": "2026-04-01",
+    "period": "2025 會計年度",
+    "quote": "such materials are produced by a limited number of suppliers, such as Kinsus Interconnect Technology Corporation, Nan Ya Printed Circuit Board Corporation, and Unimicron Technology Corporation."
+   },
+   "cust": "3711"
+  },
+  {
+   "a": "3189",
+   "b": "3711",
+   "label": "景碩供應 IC 載板給日月光投控（日月光是其客戶）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "日月光投控 2025 年度年報（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1122411/000119312526135585/d50802d20f.htm",
+    "date": "2026-04-01",
+    "period": "2025 會計年度",
+    "quote": "such materials are produced by a limited number of suppliers, such as Kinsus Interconnect Technology Corporation, Nan Ya Printed Circuit Board Corporation, and Unimicron Technology Corporation."
+   },
+   "cust": "3711"
+  },
+  {
+   "a": "8046",
+   "b": "3711",
+   "label": "南電供應 IC 載板給日月光投控（日月光是其客戶）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "日月光投控 2025 年度年報（20-F，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1122411/000119312526135585/d50802d20f.htm",
+    "date": "2026-04-01",
+    "period": "2025 會計年度",
+    "quote": "such materials are produced by a limited number of suppliers, such as Kinsus Interconnect Technology Corporation, Nan Ya Printed Circuit Board Corporation, and Unimicron Technology Corporation."
+   },
+   "cust": "3711"
+  },
+  {
+   "a": "2481",
+   "b": "3257",
+   "label": "強茂持股 30.84% 並列為合併子公司",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "強茂 2026 年第二季合併財務報告（公司官網）",
+    "url": "https://www.panjit.com.tw/upload/2026_08_1312/20260813171207rp8icjXk51.pdf",
+    "date": "2026-06-30",
+    "period": "2026-01-01 至 2026-06-30；持股截至 2026-06-30",
+    "quote": "虹冠電子工業股份有限公司(以下簡稱 ”虹冠電子”) … 30.84%"
+   }
+  },
+  {
+   "a": "2481",
+   "b": "3526",
+   "label": "強茂集團持股 17.44%（採權益法）",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "強茂 2026 年第二季合併財務報告（公司官網）",
+    "url": "https://www.panjit.com.tw/upload/2026_08_1312/20260813171207rp8icjXk51.pdf",
+    "date": "2026-06-30",
+    "period": "2026-01-01 至 2026-06-30；持股截至 2026-06-30",
+    "quote": "凡甲科技股份有限公司為財團法人中華民國櫃檯買賣中心掛牌之上櫃公司 … 集團持股比例 17.44%"
+   }
+  },
+  {
+   "a": "2481",
+   "b": "4729",
+   "label": "強茂集團持股 28.72%（母公司 20.61%＋璟茂 8.11%，採權益法）",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "強茂 2026 年第二季合併財務報告（公司官網）",
+    "url": "https://www.panjit.com.tw/upload/2026_08_1312/20260813171207rp8icjXk51.pdf",
+    "date": "2026-06-30",
+    "period": "2026-01-01 至 2026-06-30；持股截至 2026-06-30",
+    "quote": "熒茂光學股份有限公司為財團法人中華民國櫃檯買賣中心掛牌之上櫃公司"
+   }
   }
  ],
  "notes": {
