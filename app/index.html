@@ -57,7 +57,7 @@ button,input{font:inherit;color:inherit}
 .gbox h1{font-size:30px;font-weight:900;margin:14px 0 8px}
 .gbox p{font-size:19px;color:var(--soft);margin:0 0 22px}
 .gbox .btn{font-size:21px;min-height:60px;padding:10px 28px;width:100%;justify-content:center}
-.gbox .btn[disabled]{opacity:.45;cursor:default}
+.gbox .gfoot{font-size:16px;margin:18px 0 0}.gbox .btn[disabled]{opacity:.45;cursor:default}
 body.gated .app{visibility:hidden}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:min(92vw,560px);background:var(--ink);color:#f2f2f2;padding:14px 20px;border-radius:16px;font-size:17px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -197,6 +197,7 @@ blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--ink);font-
   <h1>產業關聯圖譜</h1>
   <p id="gateMsg">請先登入。登入一次之後，這台裝置會記住你，下次打開就不用再登入。</p>
   <button class="btn solid" id="signIn" type="button">使用 Google 帳號登入</button>
+  <p class="gfoot"><a href="about.html">關於</a>・<a href="privacy.html">隱私權政策</a></p>
 </div></div>
 <div class="app">
   <aside class="side">
