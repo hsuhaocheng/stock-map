@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>產業關聯圖譜</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#d4d4d4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="關聯圖譜">
 <meta name="claude:search" content="台股、美股產業關聯圖譜。3D 關聯圖呈現供應鏈、持股、客戶關係，每條關聯附官方申報或出處；自選股、新聞摘要卡（過濾聳動標題）。大字、淺灰介面。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -35,6 +42,14 @@ button,input{font:inherit;color:inherit}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
 .tabs button[aria-selected=true]::before{content:"";position:absolute;left:-8px;width:6px;height:6px;background:var(--ink)}
 .search{display:flex;gap:10px;position:relative}
+.acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 4px 0;font-size:16px;color:var(--soft)}
+.acct[hidden],.inst[hidden]{display:none}
+.acct b{color:var(--ink);font-weight:700}
+.acct .btn{min-height:44px;font-size:16px;padding:6px 16px}
+.inst{margin:14px 0 4px;padding:16px 18px;border-radius:20px;background:var(--card);font-size:18px;line-height:1.6}
+.inst .row{margin-top:10px}
+.inst ol{margin:8px 0 0;padding-left:1.4em;font-size:20px;line-height:1.7}
+.inst h3{margin:14px 0 0;font-size:19px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:min(92vw,560px);background:var(--ink);color:#f2f2f2;padding:14px 20px;border-radius:16px;font-size:17px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:var(--card);border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.18);max-height:70vh;overflow:auto}
@@ -156,6 +171,8 @@ blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--ink);font-
   <main class="main">
     <h1 hidden>產業關聯圖譜</h1>
     <form class="search" id="f"><input id="q" type="search" placeholder="代號或名稱：2330、台積電、NVDA" aria-label="搜尋個股" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg"><ul class="sugg" id="sugg" role="listbox" aria-label="搜尋結果" hidden></ul></form>
+    <div class="acct" id="acct" hidden></div>
+    <div class="inst" id="inst" hidden></div>
     <div class="mine"><div class="lab">自選股</div><div class="chips" id="chips"></div></div>
     <div class="co" id="co"></div>
     <section id="p-map"></section>
@@ -165,7 +182,7 @@ blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--ink);font-
   </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.2/dist/3d-force-graph.min.js"></script>
-<script>window.APPDATA=/*DATA*/null;</script>
+<script>window.APPDATA=/*DATA*/null;window.FB_CONFIG=/*FB*/null;</script>
 <script>
 {
 const D=window.APPDATA||{};
@@ -192,7 +209,7 @@ let watch=store.get('watch',['2330','2454','3711','NVDA','AMD']).filter(id=>byId
 
 let mapMode=store.get('mapMode','all');      // all | mine
 let shown=new Set(store.get('shown',watch).filter(id=>watch.includes(id))); // watchlist stocks switched on in 自選股 view
-const saveShown=()=>store.set('shown',[...shown]);
+const saveShown=()=>{store.set('shown',[...shown]);cloudPush()};
 let newsScope=store.get('newsScope','co');  // co | mine
 let read=new Set(store.get('read',[]));
 let off=new Set(store.get('srcOff',[]));
@@ -200,6 +217,7 @@ let showHype=false,showRelated=store.get('related',true);
 
 function rels(id){return G.links.filter(l=>l.a===id||l.b===id).map(l=>({l,o:l.a===id?l.b:l.a}))}
 function saveWatch(){store.set('watch',watch);shown=new Set([...shown].filter(id=>watch.includes(id)));saveShown()}
+let cloudPush=()=>{}; // set by the sync module when signed in
 
 /* ---------- header ---------- */
 function chips(){
@@ -547,7 +565,6 @@ function srcPanel(){
 
 function render(){
   chips();head();
-  document.querySelector('.mine').hidden=tab==='map'&&mapMode==='mine';
   for(const t of['map','news','src']){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
   if(tab!=='map'&&FG&&FG.pauseAnimation)FG.pauseAnimation();
   ({map:mapPanel,news:newsPanel,src:srcPanel})[tab]();
@@ -556,6 +573,80 @@ function render(){
 
 function toast(t){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
   el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),4200)}
+/* ---------- account sync (optional): Google sign-in, one private document per user ---------- */
+// Without a Firebase config, or signed out, the watchlist lives only in this browser (localStorage).
+// Signed in, it is also saved to Firestore at users/{uid}; security rules let each person read and write
+// only their own document. The browser copy stays as a cache, so the page works offline and when signed out.
+const FB=window.FB_CONFIG,FBV='13.4.0';let fb=null,fbUser=null,unsub=null,pushT=0,applying=false,fbErr='';
+function acct(){
+  const el=$('acct');if(!el)return;if(!FB){el.hidden=true;return}el.hidden=false;
+  if(fbErr){el.innerHTML=`<span>${esc(fbErr)}</span>`;return}
+  el.innerHTML=fbUser
+    ?`<span>已登入 <b>${esc(fbUser.email||fbUser.displayName||'')}</b>，自選股自動同步。</span><button class="link" id="signOut" type="button">登出</button>`
+    :`<span>自選股目前存在這台裝置。</span><button class="btn" id="signIn" type="button"${fb?'':' disabled'}>使用 Google 帳號登入同步</button>`;
+}
+async function fbInit(){
+  if(!FB)return;acct();
+  try{
+    const B=`https://www.gstatic.com/firebasejs/${FBV}/`;
+    const [ap,A,F]=window.__fbTest||await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    const app=ap.initializeApp(FB);fb={A,F,auth:A.getAuth(app),db:F.getFirestore(app)};
+    A.onAuthStateChanged(fb.auth,u=>{fbUser=u;acct();if(u)startSync(u);else stopSync()});
+  }catch(e){fb=null;fbErr='同步功能暫時無法使用，自選股仍保存在這台裝置。'}
+  acct();
+}
+async function signIn(){
+  if(!fb)return;const {A}=fb,pv=new A.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
+  try{await A.signInWithPopup(fb.auth,pv)}catch(e){const c=e&&e.code||'';
+    if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;
+    toast(c==='auth/popup-blocked'?'登入視窗被瀏覽器擋下。請允許彈出式視窗後再試一次。':c==='auth/unauthorized-domain'?'登入尚未開放此網址，請在 Firebase 的授權網域加入本站網址。':'登入未完成，請稍後再試。')}
+}
+const wlDoc=()=>({watch:[...watch],shown:[...shown].filter(id=>watch.includes(id)),extra:extra.filter(c=>watch.includes(c.id)),updated:fb.F.serverTimestamp()});
+function applyCloud(d){
+  if(!d||!Array.isArray(d.watch))return;applying=true;
+  (d.extra||[]).forEach(c=>{if(c&&c.id&&c.code&&(c.market==='tw'||c.market==='us')&&!byId[c.id])addStub({id:String(c.id),code:String(c.code),name:String(c.name||c.code).slice(0,60),market:c.market,what:'',aliases:[],stub:true})});
+  watch=d.watch.map(String).filter(id=>byId[id]);store.set('watch',watch);
+  shown=new Set((d.shown||watch).filter(id=>watch.includes(id)));store.set('shown',[...shown]);
+  applying=false;render();
+}
+async function startSync(u){
+  const {F,db}=fb,ref=F.doc(db,'users',u.uid);
+  try{
+    const snap=await F.getDoc(ref),cloud=snap.exists()?snap.data():null,first=store.get('syncedUid',null)!==u.uid;
+    if(cloud&&first){ // first sign-in on this device: keep both lists
+      applyCloud({watch:[...new Set([...(cloud.watch||[]),...watch])],shown:[...new Set([...(cloud.shown||[]),...shown])],extra:[...(cloud.extra||[]),...extra]})}
+    else if(cloud)applyCloud(cloud);
+    store.set('syncedUid',u.uid);
+    cloudPush=()=>{if(applying||!fbUser)return;clearTimeout(pushT);pushT=setTimeout(()=>F.setDoc(ref,wlDoc()).catch(()=>toast('自選股暫時無法同步，已先保存在這台裝置。')),600)};
+    if(!cloud||first)cloudPush();
+    unsub=F.onSnapshot(ref,s=>{if(s.metadata.hasPendingWrites||!s.exists())return;const d=s.data(),cur=JSON.stringify([watch,[...shown]]);
+      if(JSON.stringify([d.watch,d.shown])!==cur)applyCloud(d)});
+  }catch(e){toast('自選股暫時無法同步，已先保存在這台裝置。')}
+}
+function stopSync(){if(unsub)unsub();unsub=null;cloudPush=()=>{}}
+
+/* ---------- home screen: installable app, steadier storage ---------- */
+const mq=q=>!!(window.matchMedia&&window.matchMedia(q).matches);
+const standalone=()=>mq('(display-mode: standalone)')||navigator.standalone===true;
+let installEv=null;
+function inst(open){
+  const el=$('inst');if(!el)return;
+  if(standalone()||store.get('instDone',false)||!mq('(pointer:coarse)')){el.hidden=true;return}
+  el.hidden=false;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  el.innerHTML=!open?`<div><b>建議加到主畫面</b>：像 App 一樣一點就開，自選股也保存得更穩。</div>
+    <div class="row">${installEv?'<button class="btn solid" id="instGo" type="button">立即安裝</button>':''}<button class="btn" id="instHow" type="button">怎麼加</button><button class="link" id="instNo" type="button">知道了</button></div>`
+   :`<div><b>加到主畫面</b></div>
+    ${ios?'':`<h3>Android（Chrome）</h3><ol><li>點右上角「⋮」。</li><li>點「加到主畫面」或「安裝應用程式」。</li><li>點「安裝」。</li></ol>`}
+    <h3>iPhone（Safari）</h3><ol><li>點畫面下方的分享鍵（方框加向上箭頭）。</li><li>往下滑，點「加入主畫面」。</li><li>點右上角「加入」。</li></ol>
+    ${ios?`<h3>Android（Chrome）</h3><ol><li>點右上角「⋮」。</li><li>點「加到主畫面」或「安裝應用程式」。</li><li>點「安裝」。</li></ol>`:''}
+    <div class="row"><button class="btn" id="instNo" type="button">完成</button></div>`;
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;inst(false)});
+window.addEventListener('appinstalled',()=>{store.set('instDone',true);inst(false);persist()});
+function persist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+
 /* ---------- search: suggestions while typing, full TWSE + TPEx + US listing ---------- */
 // The list (index.json) is built by collector/listing.py on each update and fetched on first use.
 // Ranking: exact code, code prefix, name prefix, name contains; inside each, larger market cap first.
@@ -615,6 +706,11 @@ document.addEventListener('click',e=>{
   const pk=T.closest('[data-pick]');if(pk){const id=pk.dataset.pick;shown.has(id)?shown.delete(id):shown.add(id);saveShown();mapPanel();return}
   const ux=T.closest('[data-unwatch]');if(ux){watch=watch.filter(x=>x!==ux.dataset.unwatch);saveWatch();chips();head();mapPanel();return}
   const al=T.closest('[data-all]');if(al){shown=al.dataset.all==='1'?new Set(watch):new Set();saveShown();mapPanel();return}
+  if(T.id==='signIn'){signIn();return}
+  if(T.id==='signOut'){if(fb)fb.A.signOut(fb.auth);toast('已登出。自選股仍保留在這台裝置。');return}
+  if(T.id==='instHow'){inst(true);return}
+  if(T.id==='instNo'){store.set('instDone',true);inst(false);return}
+  if(T.id==='instGo'&&installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;inst(false)});return}
   if(T.id==='addWatch'){const q=$('q');q.placeholder=PH_ADD;q.scrollIntoView({block:'center'});q.focus();return}
   const ch=T.closest('.chip');if(ch)return go(ch.dataset.id);
   const gb=T.closest('[data-go]');if(gb)return go(gb.dataset.go);
@@ -623,7 +719,7 @@ document.addEventListener('click',e=>{
   if(T.id==='zoomBtn'){zoomed=!zoomed;refreshNet();return}
   if(T.closest('#star')){const add=!watch.includes(cur);watch=add?[...watch,cur]:watch.filter(x=>x!==cur);if(add)shown.add(cur);saveWatch();
     if(tab==='map'){chips();head();mapMode==='mine'?mapPanel():refreshNet()}else render();return}
-  const mm=T.closest('[data-mm]');if(mm){mapMode=mm.dataset.mm;store.set('mapMode',mapMode);document.querySelector('.mine').hidden=mapMode==='mine';mapPanel();return}
+  const mm=T.closest('[data-mm]');if(mm){mapMode=mm.dataset.mm;store.set('mapMode',mapMode);mapPanel();return}
   const ns=T.closest('[data-ns]');if(ns){newsScope=ns.dataset.ns;store.set('newsScope',newsScope);open=null;newsPanel();return}
   const t=T.closest('[role=tab]');if(t){tab=t.id.slice(2);open=null;render();return}
   const nb=T.closest('.nc>button');if(nb){const k=nb.dataset.k,ex=nb.getAttribute('aria-expanded')==='true';
@@ -639,6 +735,7 @@ document.addEventListener('change',e=>{
   const sid=e.target.dataset?.src;if(sid){e.target.checked?off.delete(sid):off.add(sid);store.set('srcOff',[...off])}
 });
 render();
+acct();inst(false);persist();fbInit();
 }
 </script>
 </body>
