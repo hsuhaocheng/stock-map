@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-11T13:22+08:00",
+ "generated": "2026-12-11T13:43+08:00",
  "mode": "fixtures",
  "sources": [
   {
@@ -30,6 +30,7 @@
    "time": "2026-12-11T11:02:00+08:00",
    "source": "cna_finance",
    "excerpt": "（中央社記者張建中新竹11日電）台積電美國存託憑證（ADR）下跌16.11美元，跌幅4.73%，收在324.26美元，據統計，台積電ADR市值降至1.68兆美元，排名滑落至全球第8名。",
+   "type": "news",
    "companies": [
     "2330"
    ],
@@ -42,6 +43,7 @@
    "time": "2026-12-11T10:24:45+08:00",
    "source": "cna_finance",
    "excerpt": "（中央社記者何秀玲台北11日電）美股科技股重挫，台股今天開低走低，盤中指數最低為36795.70點，下跌2084.42點，失守37000點大關。台積電下跌110元至2000元，台達電跌幅逾9%，印刷電路板（PCB）、共同封裝光學（CPO）相關個股多檔觸及跌停…",
+   "type": "news",
    "in_excerpt_only": [
     "2330"
    ],
@@ -57,6 +59,7 @@
    "time": "2026-12-11T09:16:10+08:00",
    "source": "cna_finance",
    "excerpt": "（中央社記者何秀玲台北11日電）美股10日重挫，道瓊工業指數下跌逾1500點，費城半導體指數下挫4.69%。台股今天開低走低，早盤最低下探37066點，重挫逾1800點，權王台積電下跌85元，為2025元。",
+   "type": "news",
    "companies": [
     "2330"
    ],
@@ -69,6 +72,7 @@
    "time": "2026-12-11T07:52:39+08:00",
    "source": "cna_finance",
    "excerpt": "（中央社記者何秀玲台北11日電）人工智慧（AI）融資疑慮與升息預期夾擊，美股10日重挫，道瓊工業指數下跌逾1500點，費城半導體指數下挫4.69%，台積電ADR下跌4.73%，台指期夜盤下跌1273點。投顧表示，台股短線恐面臨電子權值股賣壓…",
+   "type": "news",
    "in_excerpt_only": [
     "2330"
    ],
@@ -86,6 +90,7 @@
    "code": "3711",
    "counterparty": "Lam Research International Sdn. Bhd",
    "excerpt": "交易相對人：Lam Research International Sdn. Bhd；累計交易總金額計：新台幣1,068,203仟元(未稅)。",
+   "type": "material",
    "companies": [
     "3711",
     "LRCX"
@@ -101,6 +106,7 @@
    "code": "3711",
    "counterparty": "辛耘企業股份有限公司",
    "excerpt": "交易相對人：辛耘企業股份有限公司；交易總金額：NTD 1,271,647,000元。",
+   "type": "material",
    "companies": [
     "3711",
     "3583"
@@ -116,6 +122,7 @@
    "code": "3711",
    "counterparty": "勤友企業股份有限公司",
    "excerpt": "交易相對人：勤友企業股份有限公司；交易總金額：NTD 1,023,024,543元。",
+   "type": "material",
    "companies": [
     "3711",
     "qinyou"
@@ -131,6 +138,7 @@
    "code": "2330",
    "counterparty": "",
    "excerpt": "台灣積體電路製造股份有限公司今（10）日公佈2026年11月營收報告。",
+   "type": "earnings",
    "companies": [
     "2330"
    ],
@@ -143,6 +151,7 @@
    "time": "2026-12-10T12:08:49+08:00",
    "source": "cna_tech",
    "excerpt": "",
+   "type": "news",
    "companies": [
     "NVDA"
    ],
@@ -157,6 +166,7 @@
    "code": "2454",
    "counterparty": "",
    "excerpt": "",
+   "type": "earnings",
    "companies": [
     "2454"
    ],
@@ -171,6 +181,7 @@
    "code": "2454",
    "counterparty": "",
    "excerpt": "",
+   "type": "material",
    "companies": [
     "2454",
     "richtek"
@@ -184,6 +195,7 @@
    "time": "2026-09-20T06:40:00+08:00",
    "source": "yahoo_twmarket",
    "excerpt": "",
+   "type": "news",
    "companies": [
     "2330"
    ],
@@ -198,6 +210,7 @@
    "time": "2026-09-20T06:32:00+08:00",
    "source": "yahoo_twmarket",
    "excerpt": "",
+   "type": "news",
    "companies": [
     "2330"
    ],
@@ -212,6 +225,7 @@
    "time": "2026-09-19T17:45:00+08:00",
    "source": "yahoo_twmarket",
    "excerpt": "",
+   "type": "news",
    "companies": [
     "2330"
    ],
@@ -224,6 +238,7 @@
    "time": "2026-09-19T16:24:00+08:00",
    "source": "yahoo_twmarket",
    "excerpt": "",
+   "type": "news",
    "companies": [
     "2330",
     "3711",
@@ -238,6 +253,7 @@
    "time": "2026-09-19T13:25:00+08:00",
    "source": "yahoo_twmarket",
    "excerpt": "",
+   "type": "news",
    "companies": [
     "2330"
    ],
@@ -252,6 +268,7 @@
    "time": "2026-09-19T11:45:00+08:00",
    "source": "yahoo_twmarket",
    "excerpt": "",
+   "type": "news",
    "companies": [
     "2330",
     "2454"
@@ -267,6 +284,7 @@
    "time": "2026-09-19T08:05:00+08:00",
    "source": "yahoo_twmarket",
    "excerpt": "",
+   "type": "news",
    "companies": [
     "2330"
    ],
@@ -279,6 +297,7 @@
    "time": "2026-09-19T05:56:49+08:00",
    "source": "yahoo_twmarket",
    "excerpt": "",
+   "type": "news",
    "companies": [
     "2330"
    ],

@@ -51,8 +51,12 @@ def parse_rss(raw, src):
             t = ""
         desc = re.sub(r"<[^>]+>", "", it.findtext("description") or "")
         desc = re.sub(r"\s+", " ", html.unescape(desc)).strip()
+        if src.get("no_excerpt"):
+            desc = ""
         if len(desc) > EXCERPT_MAX:
             desc = desc[:EXCERPT_MAX].rstrip() + "…"
+        if link.startswith("http://"):
+            link = "https://" + link[7:]
         if title and link.startswith("https://"):
             out.append({"title": title, "url": link, "time": t, "source": src["id"], "excerpt": desc})
     return out
@@ -87,6 +91,104 @@ def parse_material(raw, src):
             "counterparty": cp,
             "excerpt": desc.strip(),  # official notice text, government open data licence
         })
+    return out
+
+
+# Item types: each source has a default; official notices are split by their subject line.
+CALL = re.compile(r"法人說明會|法說會|業績說明會|投資人會議|earnings call|Earnings Conference|Financial Results.*(Call|Webcast)", re.I)
+EARN = re.compile(r"財務報告|財務報表|財報|自結|營業收入|營收|每股盈餘|盈餘|Financial Results|Quarterly Results|Fiscal (Year|Quarter)", re.I)
+FILTERS = {
+    "industry": re.compile(r"半導體|晶片|晶圓|出口|外銷訂單|產業|投資|供應鏈|人工智慧|AI|電子|科技|關稅|貿易|景氣|工業生產"),
+    "fed": re.compile(r"FOMC|Federal Open Market|monetary policy|discount rate|interest rate|Beige Book|balance sheet", re.I),
+    "hearing": re.compile(r"semiconductor|chip|export control|CHIPS|Entity List|China|Chinese|Taiwan|artificial intelligence|\bAI\b|Nvidia|TSMC|supply chain|tariff", re.I),
+}
+
+
+def item_type(it, src):
+    t = src.get("type", "news")
+    if t in ("material", "company"):
+        if CALL.search(it["title"]):
+            return "call"
+        if EARN.search(it["title"]):
+            return "earnings"
+    return t
+
+
+def num(v):
+    try:
+        return float(str(v).replace(",", "").strip())
+    except ValueError:
+        return None
+
+
+def ym(v):
+    """ROC year-month like 11511 -> (2026, 11)."""
+    v = str(v).strip()
+    try:
+        return int(v[:-2]) + 1911, int(v[-2:])
+    except ValueError:
+        return None
+
+
+def parse_revenue(raw, src, graph):
+    """Monthly revenue for Taiwan companies in the graph, written as one short official-data line each."""
+    rows = json.loads(raw)
+    if rows:
+        print("twse_revenue keys:", list(rows[0])[:20], file=sys.stderr)
+    codes = {c["code"]: c for c in graph["companies"] if c["market"] == "tw"}
+    out = []
+    for r in rows:
+        code = str(r.get("公司代號", "")).strip()
+        if code not in codes:
+            continue
+        p = ym(r.get("資料年月", ""))
+        rev = num(r.get("營業收入-當月營收") or r.get("當月營收"))
+        yoy = num(r.get("營業收入-去年同月增減(%)") or r.get("去年同月增減(%)"))
+        if not p or rev is None:
+            continue
+        y, m = p
+        title = f"{codes[code]['name']} {y} 年 {m} 月營收 {rev / 1e5:,.1f} 億元" + (f"，年{'增' if yoy >= 0 else '減'} {abs(yoy):.1f}%" if yoy is not None else "")
+        out.append({"title": title, "url": "https://mops.twse.com.tw/", "time": roc_to_iso(str(r.get("出表日期", "")).strip()) or datetime.now(TPE).isoformat(timespec="minutes"),
+                    "source": src["id"], "code": code, "excerpt": re.sub(r"^[-－\s]*$", "", str(r.get("備註", "")).strip())[:EXCERPT_MAX]})
+    return out
+
+
+def parse_eps(raw, src, graph):
+    """Latest EPS summary for Taiwan companies in the graph. Column names are read defensively."""
+    rows = json.loads(raw)
+    if rows:
+        print("twse_eps keys:", list(rows[0])[:25], file=sys.stderr)
+    codes = {c["code"]: c for c in graph["companies"] if c["market"] == "tw"}
+    out = []
+    for r in rows:
+        code = str(r.get("公司代號", "")).strip()
+        if code not in codes:
+            continue
+        k = {name: next((x for x in r if name in x), None) for name in ("年度", "季別", "基本每股盈餘", "營業收入", "稅後淨利", "營業利益")}
+        eps = num(r.get(k["基本每股盈餘"])) if k["基本每股盈餘"] else None
+        if eps is None:
+            continue
+        yr, q = str(r.get(k["年度"], "")).strip(), str(r.get(k["季別"], "")).strip()
+        try:
+            yr = str(int(yr) + 1911) if yr and int(yr) < 1911 else yr
+        except ValueError:
+            pass
+        period = f"{yr} 年第 {q} 季" if yr and q else (f"{yr} 年" if yr else "最新一期")
+        title = f"{codes[code]['name']} {period}財報：每股盈餘 {eps:g} 元"
+        out.append({"title": title, "url": "https://mops.twse.com.tw/", "source": src["id"], "code": code, "excerpt": "",
+                    "time": roc_to_iso(str(r.get("出表日期", "")).strip()) or datetime.now(TPE).isoformat(timespec="minutes")})
+    return out
+
+
+def parse_fedreg(raw, src):
+    out = []
+    for r in json.loads(raw).get("results", []):
+        url = r.get("html_url", "")
+        if not url.startswith("https://"):
+            continue
+        out.append({"title": r.get("title", "").strip(), "url": url, "source": src["id"],
+                    "time": (r.get("publication_date") or "") + "T00:00:00+00:00" if r.get("publication_date") else "",
+                    "excerpt": (r.get("abstract") or "")[:EXCERPT_MAX]})
     return out
 
 
@@ -154,20 +256,33 @@ def collect(fixtures=None):
         try:
             if fixtures:
                 ext = "xml" if s["kind"] == "rss" else "json"
-                raw = (Path(fixtures) / f"{s['id']}.{ext}").read_bytes()
+                fx = Path(fixtures) / f"{s['id']}.{ext}"
+                if not fx.exists():
+                    continue
+                raw = fx.read_bytes()
             else:
                 raw = fetch(s["url"])
-            got = parse_material(raw, s) if s["kind"].endswith("openapi") else parse_rss(raw, s)
+            k = s["kind"]
+            got = (parse_material(raw, s) if k.endswith("openapi") else parse_revenue(raw, s, graph) if k == "twse_revenue"
+                   else parse_eps(raw, s, graph) if k == "twse_eps" else parse_fedreg(raw, s) if k == "fedreg" else parse_rss(raw, s))
+            f = FILTERS.get(s.get("filter"))
+            if f:
+                got = [g for g in got if f.search(g["title"] + " " + g.get("excerpt", ""))]
+            if s.get("keep_all"):
+                got = got[:15]
             for g in got:
-                g["source_kind"] = s["kind"]
+                g["source_kind"] = k
+                g["type"] = item_type(g, s)
             items += got
             report.append({"source": s["id"], "ok": True, "count": len(got)})
         except Exception as e:  # one broken source never stops the others
             report.append({"source": s["id"], "ok": False, "error": str(e)[:200]})
     news = []
+    src_by = {s["id"]: s for s in sources}
     for it in items:
-        hits = match_companies(it, graph["companies"])
-        if not hits:
+        s = src_by[it["source"]]
+        hits = [s["company"]] if s.get("company") else match_companies(it, graph["companies"])
+        if not hits and not s.get("keep_all"):  # market-wide items (policy, hearings) are kept without a company
             continue
         it["companies"] = hits
         it["tags"] = tag(it)
