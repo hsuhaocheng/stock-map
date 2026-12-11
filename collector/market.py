@@ -10,7 +10,7 @@ Each run saves one snapshot per trading day into history/tw/<yyyymmdd>.json (the
 20/60/120-day measures build up over time. Until enough days exist, the heat uses what is available today
 (close vs monthly average). Writes data/market.json. Network failures leave the previous file in place.
 """
-import csv, io, json, re, statistics, sys, urllib.request, zipfile
+import csv, io, json, re, statistics, sys, urllib.request, zipfile, time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -28,12 +28,15 @@ def get(url, timeout=90):
         return r.read()
 
 
-def getj(url):
-    try:
-        return json.loads(get(url))
-    except Exception as e:
-        print("FAIL", url, str(e)[:120], file=sys.stderr)
-        return None
+def getj(url, tries=3):
+    # Large OpenAPI files sometimes arrive cut off, so try again before giving up.
+    for i in range(tries):
+        try:
+            return json.loads(get(url))
+        except Exception as e:
+            print("FAIL" if i == tries - 1 else "retry", url, str(e)[:120], file=sys.stderr)
+            time.sleep(5 * (i + 1))
+    return None
 
 
 def num(x):
@@ -271,6 +274,12 @@ def main():
     if snap["date"] and (snap["twse"] or snap["tpex"]):
         HIST.mkdir(parents=True, exist_ok=True)
         keep = {k: snap[k] for k in ("date", "twse", "tpex", "margin", "taiex", "turnover")}
+        f = HIST / f"{snap['date']}.json"
+        if f.exists():  # a later run for the same day never throws away parts an earlier run got
+            old = json.loads(f.read_text())
+            for k, v in old.items():
+                if not keep.get(k):
+                    keep[k] = v
         (HIST / f"{snap['date']}.json").write_text(json.dumps(keep, ensure_ascii=False, separators=(",", ":")))
         print("saved snapshot", snap["date"], len(snap["twse"]), len(snap["tpex"]), len(snap["margin"]), file=sys.stderr)
     days = load_history()
