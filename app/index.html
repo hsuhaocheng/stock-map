@@ -50,6 +50,15 @@ button,input{font:inherit;color:inherit}
 .inst .row{margin-top:10px}
 .inst ol{margin:8px 0 0;padding-left:1.4em;font-size:20px;line-height:1.7}
 .inst h3{margin:14px 0 0;font-size:19px}
+.gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.gate[hidden]{display:none}
+.gbox{background:var(--panel);border-radius:var(--r);padding:36px 28px;max-width:440px;width:100%;text-align:center}
+.gbox img{border-radius:18px}
+.gbox h1{font-size:30px;font-weight:900;margin:14px 0 8px}
+.gbox p{font-size:19px;color:var(--soft);margin:0 0 22px}
+.gbox .btn{font-size:21px;min-height:60px;padding:10px 28px;width:100%;justify-content:center}
+.gbox .btn[disabled]{opacity:.45;cursor:default}
+body.gated .app{visibility:hidden}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:min(92vw,560px);background:var(--ink);color:#f2f2f2;padding:14px 20px;border-radius:16px;font-size:17px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:var(--card);border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.18);max-height:70vh;overflow:auto}
@@ -123,18 +132,18 @@ button,input{font:inherit;color:inherit}
 .ty[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#f2f2f2;font-weight:700}.ty[aria-pressed=true] b{color:#cfcfcf}
 .ty:disabled{opacity:.4;cursor:default}
 .tyb{font-size:14px;padding:1px 8px;border-radius:6px;background:var(--bg);color:var(--ink);font-weight:700}
-.cp{position:absolute;top:12px;right:12px;bottom:12px;width:min(320px,46%);z-index:3;background:var(--panel);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden}
+.cp{position:absolute;top:12px;right:12px;max-height:calc(100% - 24px);width:min(300px,46%);z-index:3;background:var(--panel);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden}
 .cp[hidden]{display:none}
-.cp .cph{display:flex;align-items:flex-start;gap:8px;padding:14px 12px 6px 16px}
+.cp .cph{display:flex;align-items:flex-start;gap:8px;padding:12px 10px 4px 16px}
 .cp .cph h3{margin:0;font-size:22px;font-weight:900;line-height:1.25;flex:1;min-width:0}
 .cp .cph small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
-.cp .x{border:0;background:var(--card);border-radius:50%;width:44px;height:44px;font-size:22px;cursor:pointer;flex:none}
-.cp .cpb{padding:4px 16px 16px;overflow:auto;flex:1}
-.cp .tyrow{margin:10px 0 8px}.cp .ty{font-size:17px;min-height:44px;padding:4px 12px}
+.cp .x{border:0;background:var(--card);border-radius:50%;width:40px;height:40px;font-size:22px;cursor:pointer;flex:none}
+.cp .cpb{padding:2px 16px 14px;overflow:auto}
+.cp .tyrow{margin:10px 0 2px;gap:6px}.cp .ty{font-size:15px;min-height:36px;padding:2px 11px}.cp .it:first-of-type{margin-top:8px}
 .cp .it{display:block;padding:10px 0;border-top:1px solid var(--rule);color:inherit;text-decoration:none;font-size:17px;line-height:1.45}
 .cp .it span{display:block;font-size:14px;color:var(--soft);margin-top:2px}
 .cp .btn{min-height:44px;font-size:16px}
-@media(max-width:760px){.cp{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:68vh;border-radius:22px 22px 0 0;z-index:40;box-shadow:0 -8px 30px rgba(0,0,0,.22)}}
+@media(max-width:760px){.cp{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:60vh;border-radius:22px 22px 0 0;z-index:40;box-shadow:0 -8px 30px rgba(0,0,0,.22)}}
 .figbar{position:absolute;right:12px;top:12px;display:flex;gap:8px;z-index:1}
 .figbar button{min-height:44px;padding:4px 16px;border-radius:999px;border:0;background:var(--ink);color:#f2f2f2;font-size:16px;font-weight:700;cursor:pointer}
 .fighint{position:absolute;left:14px;bottom:12px;right:14px;color:var(--soft);font-size:15px;pointer-events:none;text-shadow:0 0 4px var(--fig)}
@@ -183,6 +192,12 @@ blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--ink);font-
 </style>
 </head>
 <body>
+<div class="gate" id="gate" hidden><div class="gbox">
+  <img src="icon-192.png" alt="" width="72" height="72">
+  <h1>產業關聯圖譜</h1>
+  <p id="gateMsg">請先登入。登入一次之後，這台裝置會記住你，下次打開就不用再登入。</p>
+  <button class="btn solid" id="signIn" type="button">使用 Google 帳號登入</button>
+</div></div>
 <div class="app">
   <aside class="side">
     <div class="brand"><span class="mark" aria-hidden="true"></span>產業關聯圖譜</div>
@@ -471,10 +486,10 @@ function drawCP(){
   el.innerHTML=`<div class="cph"><span class="dot ${c.market}" style="margin-top:9px"></span><h3>${esc(c.name)}<small>${esc(c.code)}・${MK[c.market]}${c.stub?'・關聯資料尚未建立':''}</small></h3><button class="x" id="cpX" type="button" aria-label="關閉">×</button></div>
   <div class="cpb">
     <div class="row"><button class="btn${w?'':' solid'}" id="cpStar" type="button" aria-pressed="${w}">${w?'★ 已加入自選':'加入自選'}</button><button class="link" id="cpRel" type="button">關聯明細</button></div>
-    <div class="tyrow" role="group" aria-label="資訊類型">${CO_TYPES.map(t=>`<button class="ty" data-cpt="${t}" aria-pressed="${cpType===t}"${cnt[t]?'':' disabled'}>${TY[t]}<b>${cnt[t]}</b></button>`).join('')}</div>
+    ${CO_TYPES.some(t=>cnt[t])?`<div class="tyrow" role="group" aria-label="資訊類型">${CO_TYPES.filter(t=>cnt[t]).map(t=>`<button class="ty" data-cpt="${t}" aria-pressed="${cpType===t}">${TY[t]}<b>${cnt[t]}</b></button>`).join('')}</div>`:''}
     ${cpType?(L.length?L.slice(0,6).map(i=>`<a class="it" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}<span>${esc(srcById[i.source]?.short||'')}・${esc(fmt(i.time))}</span></a>`).join('')
         +`<div class="row"><button class="btn" id="cpAll" type="button">在資訊頁查看全部${TY[cpType]}</button></div>`:'<p class="muted">近期沒有這類資訊。</p>')
-      :'<p class="muted">選擇要看的資訊類型。</p>'}
+      :''}
   </div>`;
 }
 
@@ -644,17 +659,24 @@ function render(){
 
 function toast(t){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
   el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),4200)}
-/* ---------- account sync (optional): Google sign-in, one private document per user ---------- */
-// Without a Firebase config, or signed out, the watchlist lives only in this browser (localStorage).
+/* ---------- account: required Google sign-in, one private document per user ---------- */
+// Without a Firebase config (tests, offline copies) there is no sign-in and the watchlist lives in this browser.
 // Signed in, it is also saved to Firestore at users/{uid}; security rules let each person read and write
 // only their own document. The browser copy stays as a cache, so the page works offline and when signed out.
 const FB=window.FB_CONFIG,FBV='13.4.0';let fb=null,fbUser=null,unsub=null,pushT=0,applying=false,fbErr='';
+// Sign-in is required: until Firebase reports a signed-in user, a full-screen sign-in page covers the app.
+// Firebase keeps the sign-in on the device (local persistence), so it is asked once per device.
+let authKnown=false;
 function acct(){
-  const el=$('acct');if(!el)return;if(!FB){el.hidden=true;return}el.hidden=false;
-  if(fbErr){el.innerHTML=`<span>${esc(fbErr)}</span>`;return}
-  el.innerHTML=fbUser
-    ?`<span>已登入 <b>${esc(fbUser.email||fbUser.displayName||'')}</b>，自選股自動同步。</span><button class="link" id="signOut" type="button">登出</button>`
-    :`<span>自選股目前存在這台裝置。</span><button class="btn" id="signIn" type="button"${fb?'':' disabled'}>使用 Google 帳號登入同步</button>`;
+  const el=$('acct'),g=$('gate');if(!el)return;
+  if(!FB){el.hidden=true;if(g)g.hidden=true;document.body.classList.remove('gated');return}
+  const gated=!fbUser;document.body.classList.toggle('gated',gated);
+  if(g){g.hidden=!gated;const b=$('signIn'),m=$('gateMsg');
+    if(b)b.disabled=!fb||!authKnown;
+    if(m)m.textContent=fbErr?fbErr:!authKnown?'載入中…':'請先登入。登入一次之後，這台裝置會記住你，下次打開就不用再登入。';
+    if(b)b.textContent=fbErr?'重新整理':'使用 Google 帳號登入';}
+  el.hidden=gated;
+  if(fbUser)el.innerHTML=`<span>已登入 <b>${esc(fbUser.email||fbUser.displayName||'')}</b>，自選股自動同步。</span><button class="link" id="signOut" type="button">登出</button>`;
 }
 async function fbInit(){
   if(!FB)return;acct();
@@ -662,11 +684,12 @@ async function fbInit(){
     const B=`https://www.gstatic.com/firebasejs/${FBV}/`;
     const [ap,A,F]=window.__fbTest||await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
     const app=ap.initializeApp(FB);fb={A,F,auth:A.getAuth(app),db:F.getFirestore(app)};
-    A.onAuthStateChanged(fb.auth,u=>{fbUser=u;acct();if(u)startSync(u);else stopSync()});
-  }catch(e){fb=null;fbErr='同步功能暫時無法使用，自選股仍保存在這台裝置。'}
+    A.onAuthStateChanged(fb.auth,u=>{fbUser=u;authKnown=true;acct();if(u)startSync(u);else stopSync()});
+  }catch(e){fb=null;fbErr='目前無法連線登入，請確認網路後重新整理。'}
   acct();
 }
 async function signIn(){
+  if(fbErr){location.reload();return}
   if(!fb)return;const {A}=fb,pv=new A.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
   try{await A.signInWithPopup(fb.auth,pv)}catch(e){const c=e&&e.code||'';
     if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;
@@ -683,13 +706,12 @@ function applyCloud(d){
 async function startSync(u){
   const {F,db}=fb,ref=F.doc(db,'users',u.uid);
   try{
-    const snap=await F.getDoc(ref),cloud=snap.exists()?snap.data():null,first=store.get('syncedUid',null)!==u.uid;
-    if(cloud&&first){ // first sign-in on this device: keep both lists
-      applyCloud({watch:[...new Set([...(cloud.watch||[]),...watch])],shown:[...new Set([...(cloud.shown||[]),...shown])],extra:[...(cloud.extra||[]),...extra]})}
-    else if(cloud)applyCloud(cloud);
-    store.set('syncedUid',u.uid);
+    const snap=await F.getDoc(ref),cloud=snap.exists()?snap.data():null;
+    if(cloud)applyCloud(cloud); // the account's list wins; a new account starts from this device's list
     cloudPush=()=>{if(applying||!fbUser)return;clearTimeout(pushT);pushT=setTimeout(()=>F.setDoc(ref,wlDoc()).catch(()=>toast('自選股暫時無法同步，已先保存在這台裝置。')),600)};
-    if(!cloud||first)cloudPush();
+    if(!cloud)cloudPush();
+    // Rule check: another person's document must be unreadable. If it reads, the Firestore rule is too open.
+    F.getDoc(F.doc(db,'users','__rule_check__')).then(()=>toast('提醒：資料庫規則尚未限制為僅限本人讀寫，請到 Firebase 檢查 Firestore 規則。'),()=>{});
     unsub=F.onSnapshot(ref,s=>{if(s.metadata.hasPendingWrites||!s.exists())return;const d=s.data(),cur=JSON.stringify([watch,[...shown]]);
       if(JSON.stringify([d.watch,d.shown])!==cur)applyCloud(d)});
   }catch(e){toast('自選股暫時無法同步，已先保存在這台裝置。')}
@@ -780,7 +802,7 @@ document.addEventListener('click',e=>{
   const ux=T.closest('[data-unwatch]');if(ux){watch=watch.filter(x=>x!==ux.dataset.unwatch);saveWatch();chips();head();mapPanel();return}
   const al=T.closest('[data-all]');if(al){shown=al.dataset.all==='1'?new Set(watch):new Set();saveShown();mapPanel();return}
   if(T.id==='signIn'){signIn();return}
-  if(T.id==='signOut'){if(fb)fb.A.signOut(fb.auth);toast('已登出。自選股仍保留在這台裝置。');return}
+  if(T.id==='signOut'){if(fb)fb.A.signOut(fb.auth);toast('已登出。');return}
   if(T.id==='instHow'){inst(true);return}
   if(T.id==='instNo'){store.set('instDone',true);inst(false);return}
   if(T.id==='instGo'&&installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;inst(false)});return}
@@ -814,7 +836,7 @@ document.addEventListener('change',e=>{
   const sid=e.target.dataset?.src;if(sid){e.target.checked?off.delete(sid):off.add(sid);store.set('srcOff',[...off])}
 });
 render();
-acct();inst(false);persist();fbInit();
+if(FB)document.body.classList.add('gated');acct();inst(false);persist();fbInit();
 }
 </script>
 </body>

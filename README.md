@@ -51,3 +51,12 @@ v2 (2026-12-11). Preview: private claude.ai artifact "股票關係網". Source r
 - GitHub repo 仍待使用者確認介面後再建立。
 - v3.1：使用者決定先移除分析師區（無免費資料）。程式、collector 的分析師標記與電視推介名單一併移除；研究資料移到 research/analyst.json，來源文件仍保留分析師一節。
 - v3.2：自選股檢視改為可勾選要顯示哪幾檔，連同各自的關聯公司一起畫；可在同一處移出或加入自選。
+
+## v4 (2026-12-11)
+- 網址：https://hsuhaocheng.github.io/stock-map/ （GitHub Actions 每日 06:30、18:00 抓資料並重建；每次 push 也會重建）。
+- 必須用 Google 帳號登入才能使用（Firebase Authentication，免費 Spark 方案）。登入狀態存在裝置上，每台裝置只需登入一次。
+- 自選股存在 Firestore `users/{uid}`，規則見 `firestore.rules`：只有本人能讀寫自己的文件。登入後網頁會試讀別人的文件，若讀得到會跳出提醒（代表規則太寬）。
+- `data/firebase.json` 裡的 apiKey 是 Firebase 網頁設定，本來就公開，不是密碼；存取權限由登入與 Firestore 規則控制。
+  若想再加一層，可在 Google Cloud 主控台把這把金鑰的「應用程式限制」設為 HTTP 參照網址 `hsuhaocheng.github.io/*`（另需保留 `stock-map-340c6.firebaseapp.com/*` 供登入視窗使用）。非必要，由帳號擁有者決定。
+- 資訊頁依類型分頁（新聞、財報、法說會、重大訊息、公司新聞稿、聽證會、政策與監管）；3D 圖點公司會跳出小卡片。
+- 待辦：SEC 聯絡 email（美股財報、市值）、資料優先順序清單等使用者挑選。
