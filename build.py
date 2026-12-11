@@ -38,6 +38,30 @@ if rel.exists():
         linked.add(frozenset((a, b)))
         added += 1
     print("auto links", added, "companies", len(G["companies"]))
+mt = R / "data/material.json"  # counterparties named in TWSE material announcements (collector/material.py)
+if mt.exists():
+    MT = json.loads(mt.read_text())
+    G = data["graph"]
+    have = {c["id"] for c in G["companies"]}
+    linked = {frozenset((l["a"], l["b"])) for l in G["links"]}
+    added = 0
+    for l in sorted(MT["links"], key=lambda l: l.get("date", ""), reverse=True):
+        a, b = l["a"], l["b"]
+        if frozenset((a, b)) in linked:
+            continue
+        for c in (a, b):
+            if c not in have:
+                nm = MT["names"].get(c, c)
+                G["companies"].append({"id": c, "code": c, "name": nm, "aliases": [nm], "what": "", "market": "tw", "auto": True})
+                have.add(c)
+        an = MT["names"].get(a, a)
+        lab = f"{l['type']}（{an}重大訊息" + (f"，{l['n']} 次" if l.get("n", 1) > 1 else "") + "）"
+        G["links"].append({"a": a, "b": b, "label": lab, "type": l["type"], "level": "filing", "auto": True,
+                           "evidence": {"source": "公開資訊觀測站重大訊息（證交所開放資料）", "url": "https://mops.twse.com.tw/",
+                                        "date": l.get("date", ""), "quote": l.get("quote", "")}})
+        linked.add(frozenset((a, b)))
+        added += 1
+    print("material links", added, "of", len(MT["links"]))
 us = R / "data/us.json"  # SEC EDGAR: US quarterly revenue heat, subsidiaries, TW companies named in US annual reports
 US = json.loads(us.read_text()) if us.exists() else None
 data["us"] = None
@@ -79,6 +103,50 @@ if US:
     print("us links", added, "rev", len(data["us"]["rev"]), "subs", len(data["us"]["subs"]), "coverage", US.get("coverage"))
 mk = R / "data/market.json"  # market heat + environment (collector/market.py); optional
 data["market"] = json.loads(mk.read_text()) if mk.exists() else None
+def industries():
+    """Official 產業別 groups over every listed/OTC company's monthly revenue: color = median company heat
+    (how broad the growth is), number = the industry's summed revenue growth (big companies weigh more)."""
+    M = data["market"]
+    if not M or not M.get("rev"):
+        return None
+    nm = {}
+    ip = R / "data/index.json"
+    if ip.exists():
+        nm = {r[0]: r[1] for r in json.loads(ip.read_text())["rows"] if r[2] == "tw"}
+    for c in data["graph"]["companies"]:
+        if c.get("market") == "tw":
+            nm.setdefault(c["code"], c["name"])
+    grp = {}
+    for c, r in M["rev"].items():
+        if r.get("i"):
+            grp.setdefault(r["i"], []).append((c, r))
+    out = []
+    for name, rs in grp.items():
+        if len(rs) < 3:
+            continue
+        hs = sorted(r["h"] for _, r in rs if r.get("h") is not None)
+        cur = prev = 0.0
+        for _, r in rs:
+            y = r.get("yoy")
+            if y is None or y <= -95 or not r.get("rev"):
+                continue
+            cur += r["rev"]; prev += r["rev"] / (1 + y / 100)
+        up = sum(1 for _, r in rs if (r.get("yoy") or 0) > 0)
+        top = sorted(rs, key=lambda x: -(x[1].get("rev") or 0))[:5]
+        out.append({"name": name, "n": len(rs), "h": hs[len(hs) // 2] if hs else None,
+                    "yoy": round((cur / prev - 1) * 100, 1) if prev else None, "up": up,
+                    "ym": max(r["ym"] for _, r in rs),
+                    "top": [[c, nm.get(c, c), r.get("yoy"), r.get("h")] for c, r in top]})
+    out.sort(key=lambda x: -(x["h"] if x["h"] is not None else -1))
+    ind_of = {c: r["i"] for c, r in M["rev"].items() if r.get("i")}
+    for c in data["graph"]["companies"]:
+        if c.get("market") == "tw" and not c.get("what") and ind_of.get(c["code"]):
+            c["what"] = ind_of[c["code"]]
+    print("industries", len(out), [(x["name"], x["n"], x["h"], x["yoy"]) for x in out])
+    return out
+
+
+data["industry"] = industries()
 mc = R / "data/macro.json"  # big-picture indicators (collector/macro.py); optional
 data["macro"] = json.loads(mc.read_text()) if mc.exists() else None
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")

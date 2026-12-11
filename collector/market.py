@@ -268,6 +268,25 @@ def rcol(row, *subs):
     return ""
 
 
+# official 產業別 codes used in the TWSE/TPEx company and monthly revenue files
+IND = {"01": "水泥工業", "02": "食品工業", "03": "塑膠工業", "04": "紡織纖維", "05": "電機機械", "06": "電器電纜",
+       "08": "玻璃陶瓷", "09": "造紙工業", "10": "鋼鐵工業", "11": "橡膠工業", "12": "汽車工業", "14": "建材營造",
+       "15": "航運業", "16": "觀光餐旅", "17": "金融保險", "18": "貿易百貨", "19": "綜合", "20": "其他",
+       "21": "化學工業", "22": "生技醫療業", "23": "油電燃氣業", "24": "半導體業", "25": "電腦及週邊設備業",
+       "26": "光電業", "27": "通信網路業", "28": "電子零組件業", "29": "電子通路業", "30": "資訊服務業",
+       "31": "其他電子業", "32": "文化創意業", "33": "農業科技業", "34": "電子商務", "35": "綠能環保",
+       "36": "數位雲端", "37": "運動休閒", "38": "居家生活"}
+
+
+def ind_name(v):
+    v = str(v or "").strip()
+    if not v:
+        return ""
+    if v.isdigit():
+        return IND.get(v.zfill(2), "")
+    return v
+
+
 def revenue():
     """Latest monthly revenue for every listed TW company (official monthly filing), saved per month to history,
     and a fundamental heat: average of the market-wide ranks of this month's and year-to-date revenue growth."""
@@ -287,7 +306,8 @@ def revenue():
             if rev is None or not ymv:
                 continue
             ym_ = f"{int(ymv[:-2]) + 1911}{ymv[-2:]}" if len(ymv) in (5, 6) and int(ymv[:-2]) < 1000 else ymv
-            rows[c] = {"ym": ym_, "rev": rev, "yoy": yoy, "ytd": ytd}
+            rows[c] = {"ym": ym_, "rev": rev, "yoy": yoy, "ytd": ytd,
+                       "i": ind_name(rcol(r, "產業別", "Industry", "SecuritiesIndustryCode"))}
     if not rows:
         return None
     REVH.mkdir(parents=True, exist_ok=True)
@@ -315,8 +335,12 @@ def revenue():
             continue
         out[c] = {"h": round(sum(vs) / len(vs)), "ym": r["ym"], "rev": round(r["rev"] / 1e5, 1),
                   "yoy": r["yoy"], "ytd": r["ytd"]}
+        if r["i"]:
+            out[c]["i"] = r["i"]
         if len(hist.get(c, [])) > 1:
             out[c]["trend"] = hist[c]
+    from collections import Counter
+    print("industries", Counter(r["i"] for r in rows.values()).most_common(50), file=sys.stderr)
     print("revenue heat", len(out), {c: out.get(c) for c in ("2330", "2327", "2454")}, file=sys.stderr)
     return out
 
