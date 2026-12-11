@@ -172,6 +172,8 @@ body.gated .app{visibility:hidden}
 .ev.old{color:var(--soft)}
 .alert{display:flex;gap:6px;align-items:center;font-size:14px;margin:0 0 4px;color:#7a4a00}.alert i,.lb i.al{width:8px;height:8px;border-radius:50%;background:#e0a030;display:inline-block;flex:none}
 .lb i.al{margin-left:4px;vertical-align:middle;width:7px;height:7px}
+.pdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;flex:none}.pdot.up{background:#6fa3d8}.pdot.down{background:#e8915c}.pdot.mid{background:#bdbdbd}
+.heat .one a{color:inherit;text-decoration:none}.heat .one a:hover{text-decoration:underline}
 .heat .one{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.heat small{color:var(--soft);font-size:12px}
 .mcap{font-size:13px;color:var(--soft);line-height:1.45;margin:6px 0 0}.msrc{margin-top:14px}
 .mbars{margin-top:0}.mbar{display:grid;grid-template-columns:1fr auto 84px 72px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e0e0e0;font-size:15px}
@@ -339,19 +341,34 @@ const MKT=D.market||null;let heatOn=!!store.get('heatOn',false);
 // Halo heat = revenue growth (fundamentals, monthly filings). Price heat is only a second check for "running ahead".
 const US=D.us||null;
 const revOf=id=>{const c=byId[id];if(!c)return null;if(c.market==='us')return US?.rev?.[c.code]||null;if(!MKT||c.market!=='tw')return null;return MKT.rev?.[c.code]||null};
-let heatKind=store.get('heatKind','rev')==='trade'?'trade':'rev';
+const POL=D.policy||null;
+let heatKind=store.get('heatKind','rev');if(!['rev','trade','pol'].includes(heatKind)||(heatKind==='pol'&&!POL))heatKind='rev';
 const revHeat=id=>{const r=revOf(id);return r?r.h:null};
-const heatOf=id=>heatKind==='trade'?priceHeat(id):revHeat(id);
+const heatOf=id=>heatKind==='pol'?polOf(id):heatKind==='trade'?priceHeat(id):revHeat(id);
+// Political force: official actions on the company's industries in the last 30 days, plus news about the company itself
+// that names a government action. Positive = support, negative = pressure. Word rules only; unclear items count as neutral.
+const inR=(n,rs)=>rs.some(([a,b])=>n>=a&&n<=b);
+const POL_SINCE=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+function topicsOf(id){const c=byId[id];if(!POL||!c)return[];const ind=c.market==='tw'?revOf(id)?.i:null,sic=c.market==='us'?US?.sic?.[c.code]:null;
+  return Object.entries(POL.topics).filter(([k,t])=>(ind&&t.tw.includes(ind))||(c.market==='us'&&(t.us.includes(c.code)||(sic&&inR(sic,t.sic))))).map(([k])=>k)}
+const newsPol=id=>N.items.filter(i=>i.pol&&i.companies.includes(id)&&i.time.slice(0,10)>=POL_SINCE);
+function polOf(id){const tp=topicsOf(id),np=newsPol(id);if(!tp.length&&!np.length)return null;let v=0;tp.forEach(t=>v+=POL.score?.[t]?.s||0);np.forEach(i=>v+=i.pol*.5);return Math.round(v*10)/10}
+const polWord=v=>v==null?'無資料':v>=1?'偏扶持':v<=-1?'偏施壓':'中性';
+const POLRGB={up:[136,184,228],down:[240,166,118],mid:[196,196,196]};
+const polRGB=v=>v>=1?POLRGB.up:v<=-1?POLRGB.down:POLRGB.mid;
+const hRGB=h=>heatKind==='pol'?polRGB(h):heatRGB(h);
+const hAlpha=h=>heatKind==='pol'?(Math.abs(h)>=1?Math.min(1,.55+Math.abs(h)/10):.55):1;
+const polCol=v=>'#'+polRGB(v).map(x=>x.toString(16).padStart(2,'0')).join('');
 const priceHeat=id=>{const c=byId[id];if(!MKT||!c||c.market!=='tw')return null;const r=MKT.stocks?.[c.code];return r?r.h:null};
 // soft pastel scale: powder blue, mint, butter, peach, rose
 const HSTOPS=[[0,[150,186,226]],[30,[160,214,196]],[55,[240,221,150]],[78,[244,182,148]],[100,[236,150,160]]],NOHEAT='#bdbdbd';
 function heatRGB(h){let i=0;while(i<HSTOPS.length-2&&h>HSTOPS[i+1][0])i++;const [a,ca]=HSTOPS[i],[b,cb]=HSTOPS[i+1],t=Math.max(0,Math.min(1,(h-a)/(b-a)));return ca.map((x,k)=>Math.round(x+(cb[k]-x)*t))}
 function heatCol(h){if(h==null)return NOHEAT;return'#'+heatRGB(h).map(x=>x.toString(16).padStart(2,'0')).join('')}
-const halo=(h,a=1)=>{const [r,g,b]=heatRGB(h);return`radial-gradient(circle closest-side,rgba(${r},${g},${b},${(.9*a).toFixed(2)}) 0%,rgba(${r},${g},${b},${(.55*a).toFixed(2)}) 38%,rgba(${r},${g},${b},${(.18*a).toFixed(2)}) 70%,rgba(${r},${g},${b},0) 100%)`};
+const halo=(h,a=1)=>{const [r,g,b]=hRGB(h);a*=hAlpha(h);return`radial-gradient(circle closest-side,rgba(${r},${g},${b},${(.9*a).toFixed(2)}) 0%,rgba(${r},${g},${b},${(.55*a).toFixed(2)}) 38%,rgba(${r},${g},${b},${(.18*a).toFixed(2)}) 70%,rgba(${r},${g},${b},0) 100%)`};
 const spark=(v,w=96,h=24)=>{if(!v||v.length<2)return'';const mn=Math.min(...v),mx=Math.max(...v),d=mx-mn||1;
   return`<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" points="${v.map((x,i)=>`${(i*(w-2)/(v.length-1)+1).toFixed(1)},${(h-2-(x-mn)/d*(h-4)).toFixed(1)}`).join(' ')}"/></svg>`};
 const heatWord=h=>h==null?'無資料':h<20?'很冷':h<40?'偏冷':h<60?'持平':h<80?'偏熱':'很熱';
-function chainHeat(id){const hs=rels(id).map(r=>heatOf(r.o)).filter(h=>h!=null);return hs.length?{h:Math.round(hs.reduce((a,b)=>a+b,0)/hs.length),n:hs.length}:null}
+function chainHeat(id){if(heatKind==='pol')return null;const hs=rels(id).map(r=>heatOf(r.o)).filter(h=>h!=null);return hs.length?{h:Math.round(hs.reduce((a,b)=>a+b,0)/hs.length),n:hs.length}:null}
 const LIGHT={blue:'#2f6db5',yellowblue:'#7fa9c9',green:'#2e8b57',yellowred:'#e0a030',red:'#c62828'};
 function envHTML(){
   if(!MKT)return'';const n=MKT.ndc,t=MKT.temp,out=[];
@@ -537,7 +554,7 @@ function buildFig(){
   figEl.innerHTML=`${use3D?'<div class="halo" id="halo"></div><div class="g3" id="g3"></div>':'<svg id="g" role="group" aria-label="公司關聯圖"></svg>'}
     <div class="labels" id="lbl"></div>
     <div class="env" id="env"></div>
-    <div class="figbar">${D.market?`<span class="hk" id="hk" hidden><button type="button" data-hk="rev">營收</button><button type="button" data-hk="trade">交易</button></span><button id="heatBtn" type="button" aria-pressed="false">熱度</button>`:''}<button id="zoomBtn" type="button">全圖</button></div>
+    <div class="figbar">${D.market?`<span class="hk" id="hk" hidden><button type="button" data-hk="rev">營收</button><button type="button" data-hk="trade">交易</button>${D.policy?'<button type="button" data-hk="pol">政治力</button>':''}</span><button id="heatBtn" type="button" aria-pressed="false">熱度</button>`:''}<button id="zoomBtn" type="button">全圖</button></div>
     <div class="fighint" id="fighint"></div>
     <section class="cp" id="cp" hidden aria-label="公司資訊"></section>`;
   if(ro)ro.observe(figEl);
@@ -678,7 +695,7 @@ function drawNet(){
   if(k!==layoutKey){P=layout(V.nodes,V.links,W,H);layoutKey=k}
   const nb=focusSet(V),hl=!!nb,deg=degMap(V),z=hl&&zoomed?zoomFor([...nb]):{tx:0,ty:0,s:1};
   let h='',defs='';
-  if(heatOn)V.nodes.forEach((id,i)=>{const p=P[id],hv=heatOf(id);if(!p||hv==null)return;const [r,g,b]=heatRGB(hv),dim=hl&&zoomed&&!nb.has(id);
+  if(heatOn)V.nodes.forEach((id,i)=>{const p=P[id],hv=heatOf(id);if(!p||hv==null)return;const [r,g,b]=hRGB(hv),dim=hl&&zoomed&&!nb.has(id);
     defs+=`<radialGradient id="hg${i}"><stop offset="0" stop-color="rgb(${r},${g},${b})" stop-opacity="${dim?.2:.85}"/><stop offset=".45" stop-color="rgb(${r},${g},${b})" stop-opacity="${dim?.12:.5}"/><stop offset="1" stop-color="rgb(${r},${g},${b})" stop-opacity="0"/></radialGradient>`;
     h+=`<circle cx="${p.x}" cy="${p.y}" r="${(id===cur&&hl?17:15)*2.6}" fill="url(#hg${i})" pointer-events="none"/>`});
   for(const l of V.links){
@@ -740,6 +757,18 @@ function alertsOf(id){
   if(nb.length)out.push(`關聯公司${nb.slice(0,2).map(o=>short(byId[o])).join('、')}${nb.length>2?'等':''}發布交易或合作類重大訊息`);
   return out;
 }
+function policyRows(c){
+  if(!POL)return'';const tp=topicsOf(c.id),rows=[],np=newsPol(c.id);
+  const its=(POL.items||[]).filter(x=>x.dir&&x.topics.some(t=>tp.includes(t)));
+  const best=[...its.map(x=>({d:x.date,x})),...np.map(i=>({d:i.time.slice(0,10),n:i}))].sort((a,b)=>b.d.localeCompare(a.d))[0];
+  if(heatKind==='pol'){const v=polOf(c.id);if(v!=null){const up=its.filter(x=>x.dir>0).length+np.filter(i=>i.pol>0).length,dn=its.filter(x=>x.dir<0).length+np.filter(i=>i.pol<0).length;
+    rows.push(`<i style="background:${polCol(v)}"></i>政治力 <b>${polWord(v)}</b><small>（近 30 天 扶持 ${up} 則・施壓 ${dn} 則${tp.length?'，'+esc(tp.join('、')):''}）</small>`)}}
+  if(best){const d=best.x?`<i class="pdot ${best.x.dir>0?'up':'down'}"></i>政策 ${md(best.d)}：${esc(best.x.who)}・${esc(best.x.what)}（${esc(best.x.kind)}）`:`<i class="pdot ${best.n.pol>0?'up':'down'}"></i>新聞 ${md(best.d)}：${esc(best.n.title)}`;
+    const u=best.x?best.x.url:best.n.url;rows.push(`<span class="one">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${d}</a>`:d}</span>`)}
+  const lb=heatKind==='pol'&&c.market==='us'&&POL.lobby?.[c.code];
+  if(lb&&lb.issues?.length)rows.push(`<span class="one">${lb.url?`<a href="${esc(lb.url)}" target="_blank" rel="noopener">`:''}遊說 ${esc(String(lb.year||''))} ${esc(String(lb.period||''))}：${esc(lb.issues.join('、'))}${lb.bills?.length?'；法案 '+esc(lb.bills.join('、')):''}${lb.url?'</a>':''}<small>（${md(lb.posted)} 申報）</small></span>`);
+  return rows.map(x=>`<p class="heat">${x}</p>`).join('');
+}
 function factRows(c){
   const r=revOf(c.id),rows=[];
   if(c.market==='tw'&&r?.y3?.length>1)rows.push(`近 ${r.y3.length} 月營收年增：${r.y3.map(([m,v])=>`${+String(m).slice(4)} 月 <b>${sgn(v)}</b>`).join('・')}`);
@@ -748,7 +777,7 @@ function factRows(c){
   const n=c.market==='tw'&&NOTICE[c.code];
   if(n?.call)rows.push(n.call[1]?`法說會 <b>${md(n.call[1])}</b><small>（${md(n.call[0])} 公告）</small>`:`法說會公告 <b>${md(n.call[0])}</b>`);
   if(n?.m)rows.push(`<span class="one">重大訊息 ${md(n.m[0])}：${esc(n.m[1])}</span>`);
-  return rows.map(x=>`<p class="heat">${x}</p>`).join('');
+  return rows.map(x=>`<p class="heat">${x}</p>`).join('')+policyRows(c);
 }
 function drawCP(){
   const el=figEl&&figEl.querySelector('#cp');if(!el)return;
@@ -770,7 +799,7 @@ function drawCP(){
     ${(()=>{const sb=c.market==='us'&&US?.subs?.[c.code];if(!sb||!sb.n)return'';return `<p class="heat">年報列出子公司 <b>${sb.n}</b> 家${sb.ntw?`，台灣 ${sb.ntw} 家`:''}</p>`})()}
     <div class="row"><button class="btn${w?'':' solid'}" id="cpStar" type="button" aria-pressed="${w}">${w?'★ 已加入自選':'加入自選'}</button><button class="link" id="cpRel" type="button">關聯明細</button></div>
     ${CO_TYPES.some(t=>cnt[t])?`<div class="tyrow" role="group" aria-label="資訊類型">${CO_TYPES.filter(t=>cnt[t]).map(t=>`<button class="ty" data-cpt="${t}" aria-pressed="${cpType===t}">${TY[t]}<b>${cnt[t]}</b></button>`).join('')}</div>`:''}
-    ${cpType?(L.length?L.slice(0,6).map(i=>`<a class="it" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}<span>${esc(srcById[i.source]?.short||'')}・${esc(fmt(i.time))}</span></a>`).join('')
+    ${cpType?(L.length?L.slice(0,6).map(i=>`<a class="it" href="${esc(i.url)}" target="_blank" rel="noopener">${i.pol?`<i class="pdot ${i.pol>0?'up':'down'}" title="${i.pol>0?'政策面：偏扶持':'政策面：偏施壓'}"></i>`:''}${esc(i.title)}<span>${esc(srcById[i.source]?.short||'')}・${esc(fmt(i.time))}</span></a>`).join('')
         +`<div class="row"><button class="btn" id="cpAll" type="button">在資訊頁查看全部${TY[cpType]}</button></div>`:'<p class="muted">近期沒有這類資訊。</p>')
       :''}
   </div>`;
@@ -853,6 +882,8 @@ function legendHTML(){
   const lg=use3D
     ?Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="${WID[k]*2}" stroke-linecap="round"/></svg>${v}</span>`).join('')
     :Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="${DASH[k]}" stroke-linecap="round"/></svg>${v}</span>`).join('');
+  if(heatOn&&heatKind==='pol'&&POL)return `<div class="legend"><span><i class="pdot up"></i>扶持</span><span><i class="pdot down"></i>施壓</span><span><i class="pdot mid"></i>中性</span><span>沒有光暈：查不到對應產業</span>${lg}</div>
+  <p class="muted">光暈代表近 ${POL.days} 天官方動作對這家公司所屬產業是扶持還是施壓：美國聯邦公報（出口管制、關稅、晶片補助等）、行政院公報、立法院法律提案，加上點名這家公司且提到政府動作的新聞。正面、負面由簡單字詞規則判斷，不確定的算中性；顏色越濃代表次數越多。只記錄官方紀錄，不評論政黨，也不是買賣建議。美股遊說資料取自 LDA.gov（${esc(POL.lobby_checked||'')} 讀取），美國參議院公共紀錄辦公室無法擔保下載後的資料或據此所做的分析。</p>`;
   return `${heatOn&&MKT?`<div class="legend"><span>光暈 冷<span class="hbar"></span>熱</span><span>沒有光暈：暫無資料（未上市，或美股看交易熱度時）</span>${lg}</div>
   <p class="muted">${heatKind==='trade'?`光暈代表交易熱度：股價高於均價的程度、近期走勢、成交量比平常多少，在全部台股中的排名（0 到 100），依${esc(MKT.basis||'')}計算。`:'光暈代表營收熱度：營收比去年成長多少的排名（0 到 100）。台股看最新月營收和今年累計，在全部上市櫃公司中比；美股看最新一季和近四季，在向美國證管會申報的公司中比。'}只描述現況，不是買賣建議。</p>`
   :`<div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span><span class="dot other"></span> 海外／未上市</span><span>★ 自選股</span>${lg}</div>
@@ -875,7 +906,7 @@ function newsCard(i,why){
   const s=srcById[i.source],k=key(i),isOpen=open===k,id='nb'+Math.abs([...k].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7));
   const tags=[...i.tags.map(t=>`<span class="lv lv-media">${esc(t)}</span>`),''].join('');
   return `<article class="nc${read.has(k)?' read':''}">
-    <button aria-expanded="${isOpen}" aria-controls="${id}" data-k="${esc(k)}"><span class="t">${esc(i.title)}</span>
+    <button aria-expanded="${isOpen}" aria-controls="${id}" data-k="${esc(k)}"><span class="t">${i.pol?`<i class="pdot ${i.pol>0?'up':'down'}" title="${i.pol>0?'政策面：偏扶持':'政策面：偏施壓'}"></i>`:''}${esc(i.title)}</span>
       <span class="meta"><span class="tyb">${esc(TY[ty(i)]||'')}</span><span class="src">${esc(s.short)}</span><span>${esc(fmt(i.time))}</span>${i.also?`<span>另 ${i.also.length} 家同題報導</span>`:''}${tags}</span>
       <span class="why">${esc(why)}</span></button>
     <div class="body" id="${id}" ${isOpen?'':'hidden'}>

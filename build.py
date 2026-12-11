@@ -107,8 +107,25 @@ if US:
     keep = {c["code"] for c in G["companies"] if c.get("market") == "us"} | set(sorted(flt, key=lambda t: -flt[t])[:800])
     data["us"] = {"rev": {t: r for t, r in US.get("rev", {}).items() if t in keep},
                   "subs": {t: s for t, s in US.get("subs", {}).items() if t in keep},
-                  "ins": {t: s for t, s in US.get("ins", {}).items() if t in keep}, "note": US.get("note", "")}
+                  "ins": {t: s for t, s in US.get("ins", {}).items() if t in keep},
+                  "sic": US.get("sic", {}), "note": US.get("note", "")}
     print("us links", added, "rev", len(data["us"]["rev"]), "subs", len(data["us"]["subs"]), "coverage", US.get("coverage"))
+# News headlines about government action get a support/pressure mark, by the same word rules as the policy items.
+import importlib.util
+_sp = importlib.util.spec_from_file_location("policy", R / "collector/policy.py")
+POL = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(POL)
+npol = 0
+for it in data["news"].get("items", []):
+    t = f'{it.get("title", "")} {it.get("excerpt", "")}'
+    if POL.POLCTX.search(t):
+        d = POL.direction(t)
+        if d:
+            it["pol"] = d; npol += 1
+print("news with a policy mark", npol)
+pf = R / "data/policy.json"  # official policy activity by industry (collector/policy.py); optional
+data["policy"] = json.loads(pf.read_text()) if pf.exists() else None
+if data["policy"]:
+    print("policy items", len(data["policy"]["items"]), "lobby", len(data["policy"].get("lobby") or {}))
 mk = R / "data/market.json"  # market heat + environment (collector/market.py); optional
 data["market"] = json.loads(mk.read_text()) if mk.exists() else None
 def industries():

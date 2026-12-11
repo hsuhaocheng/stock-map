@@ -489,6 +489,8 @@ def main():
         except Exception as e:
             stats["errors"] += 1
             continue
+        if sub.get("sic"):
+            ent["sic"] = int(sub["sic"])  # SEC industry code, used to place the company in an industry
         try:
             ins = insider(cik, sub, f4, budget)
             if ins is not None:
@@ -549,7 +551,8 @@ def main():
             links.append({"a": a, "b": b, "type": "合作夥伴" if h["kind"] == "part" else "客戶", "label": label_of(h["kind"], h["quote"]), "quote": h["quote"],
                           "url": e["url"], "date": e["date"], "form": e["form"], "us": t})
     read = sum(1 for e in cache.values() if "acc" in e)
-    out = {"float": {t: round(v) for t, v in flt.items()}, "rev": rev, "subs": subs, "links": links, "ins": ins,
+    sic = {(cik2t.get(int(c)) or e.get("ticker")): e["sic"] for c, e in cache.items() if e.get("sic") and (cik2t.get(int(c)) or e.get("ticker"))}
+    out = {"float": {t: round(v) for t, v in flt.items()}, "rev": rev, "subs": subs, "links": links, "ins": ins, "sic": sic,
            "names": {t: names[t] for t in set(subs) | {l["us"] for l in links} | set(rev) if t in names},
            "tw_names": {c: n for c, n, _ in tw},
            "coverage": {"universe": len(order), "read": read},

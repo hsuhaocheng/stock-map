@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Political force on industries: is current official action supporting or pressuring them?
+
+Only official records are read, and every item keeps its link:
+  - US Federal Register API (no key; public domain): rules, proposed rules, notices and presidential documents
+    from trade, export-control, chip-incentive and securities agencies.
+  - US Senate/House Lobbying Disclosure (LDA.gov REST API, anonymous): which issues each company lobbies on.
+    Terms ask that the access date is cited and that the Senate Office of Public Records cannot vouch for
+    data or analyses derived from the data; both are shown on the page.
+  - Taiwan Executive Yuan Gazette (行政院公報) daily XML, government open data (OGDL-Taiwan-1.0).
+  - Taiwan Legislative Yuan bill proposals (立法院 法律提案 API; reuse allowed with attribution).
+
+Each item is labelled support (+1), pressure (-1) or neutral (0) by simple word rules, and tagged with the
+industries it names. Unclear items stay neutral. This is a description of official activity, not a judgement
+of any party and not investment advice. Writes data/policy.json; keeps history in history/policy/.
+"""
+import json, re, sys, time, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+R = Path(__file__).resolve().parent.parent
+HIST = R / "history" / "policy"
+OUT = R / "data" / "policy.json"
+UA = "stock-map/0.1 (personal, non-commercial)"
+TW = timezone(timedelta(hours=8))
+NOW = datetime.now(TW)
+DAYS = 30
+
+# Topics: words that name an industry, and where that industry lives in each market.
+# tw = official TWSE/TPEx 產業別 names; sic = US SEC industry codes (ranges); us = tickers named directly.
+TOPICS = {
+    "半導體": {"kw": r"semiconductor|integrated circuit|\bchips?\b|wafer|lithograph|\bGPUs?\b|advanced computing|artificial intelligence|\bAI\b|半導體|晶片|積體電路|晶圓|人工智慧",
+             "tw": ["半導體業"], "sic": [[3674, 3674]], "us": ["NVDA", "AMD", "AVGO", "MRVL", "QCOM", "LRCX", "INTC", "MU", "AMAT", "KLAC", "TSM", "ASML", "ARM"]},
+    "電子與電腦": {"kw": r"electronic|computer|server|data cent(er|re)|printed circuit|telecommunication|smartphone|電子|伺服器|資料中心|電腦|通訊|手機",
+              "tw": ["電子零組件業", "電腦及週邊設備業", "通信網路業", "光電業", "其他電子業", "電子通路業", "資訊服務業"],
+              "sic": [[3570, 3579], [3661, 3669], [3670, 3673], [3675, 3679], [7370, 7379]], "us": ["AAPL", "DELL", "HPQ", "SMCI", "MSFT", "GOOGL", "AMZN"]},
+    "加密資產": {"kw": r"crypto|digital asset|stablecoin|bitcoin|blockchain|虛擬資產|加密|穩定幣|區塊鏈",
+             "tw": [], "sic": [], "us": ["COIN", "CLSK", "HIVE", "RIOT", "MARA", "MSTR"]},
+    "汽車": {"kw": r"electric vehicle|automobile|motor vehicle|auto parts|passenger vehicle|電動車|汽車",
+           "tw": ["汽車工業"], "sic": [[3711, 3716]], "us": ["TSLA", "RACE", "GM", "F"]},
+    "能源電力": {"kw": r"electricity|power grid|solar|wind energy|offshore wind|crude oil|natural gas|nuclear|renewable|能源|電力|電價|太陽能|風電|離岸風|核能|天然氣|綠電|再生能源",
+             "tw": ["油電燃氣業", "綠能環保"], "sic": [[4911, 4991], [1311, 1389], [2911, 2911]], "us": []},
+    "生技醫藥": {"kw": r"pharmaceutical|\bdrugs?\b|medical device|biologic|vaccine|藥品|醫療器材|生技|疫苗|藥物",
+             "tw": ["生技醫療業"], "sic": [[2833, 2836], [3841, 3845]], "us": []},
+    "鋼鐵原料": {"kw": r"\bsteel\b|alumin(um|ium)|copper|critical mineral|rare earth|鋼鐵|鋼品|鋁|銅|稀土|關鍵礦",
+             "tw": ["鋼鐵工業"], "sic": [[3310, 3399], [1000, 1099]], "us": []},
+    "航運": {"kw": r"shipping|vessel|maritime|port fee|shipbuild|航運|港口|船舶|造船",
+           "tw": ["航運業"], "sic": [[4400, 4499]], "us": []},
+}
+# Direction words. Easing words are checked first, so "removal from the Entity List" reads as support.
+EASE = re.compile(r"\bremov(al|e|ing)\b|exclusion|exempt|relief|suspend|suspension|rescind|lift(ing)?\b|delay of|解除|豁免|放寬|暫停課徵|排除|免徵|延後", re.I)
+PRESS = re.compile(r"export control|export administration regulations|tighten|crack ?down|counterintelligence|entity list|收緊|緊縮|嚴管|反情報|restrict|prohibit|\bban\b|sanction|tariff|section 232|section 301|duty|duties|antidumping|anti-dumping|"
+                   r"countervailing|investigation|penalt|outbound investment|管制|限制|禁止|制裁|加徵|課徵|反傾銷|平衡稅|調查|罰鍰|處罰|裁罰|關稅", re.I)
+HELP = re.compile(r"\bgrants?\b|award|incentive|subsid|tax credit|funding opportunit|loan guarantee|補助|獎勵|優惠|抵減|減免|補貼|投資抵減|推動|扶植|發展條例|創新條例", re.I)
+
+
+# A news headline counts as political only when it names a government actor or a government action.
+POLCTX = re.compile(r"政府|國會|議員|立委|立法院|行政院|經濟部|商務部|財政部|白宮|總統|法案|聽證|政策|行政命令|關稅|出口管制|制裁|補助|禁令|"
+                    r"Congress|Senate|House committee|lawmaker|senator|White House|Commerce Department|Treasury|tariff|export control|sanction|"
+                    r"subsid|regulator|executive order|hearing|legislation|\bbill\b", re.I)
+# Short Chinese names for what an official item does, first match wins.
+WHAT = [(r"entity list|實體清單", "實體清單"), (r"export control|export administration|出口管制", "出口管制"), (r"outbound investment|對外投資", "對外投資限制"),
+        (r"section 232|232", "232 調查"), (r"section 301|301", "301 調查"), (r"antidumping|anti-dumping|反傾銷", "反傾銷"),
+        (r"countervailing|平衡稅", "平衡稅"), (r"tariff|duty|duties|關稅", "關稅"), (r"sanction|制裁", "制裁"),
+        (r"exclusion|exempt|豁免|排除", "豁免"), (r"tax credit|抵減|租稅", "租稅優惠"), (r"CHIPS|grant|award|incentive|subsid|補助|獎勵|補貼", "補助"),
+        (r"stablecoin|穩定幣", "穩定幣規範"), (r"digital asset|crypto|虛擬資產|加密", "加密資產規範"), (r"electricity|電價|電力", "電力政策"),
+        (r"investigation|調查", "調查"), (r"條例", "條例修法"), (r"法|rule|regulation", "法規")]
+FR_WHO = {"industry-and-security-bureau": "美國商務部工業安全局", "trade-representative-office-of-united-states": "美國貿易代表署",
+          "international-trade-administration": "美國商務部國際貿易局", "national-institute-of-standards-and-technology": "美國國家標準技術研究院",
+          "securities-and-exchange-commission": "美國證管會", "foreign-assets-control-office": "美國財政部外國資產管制辦公室",
+          "investment-security-office": "美國財政部投資安全辦公室", "commerce-department": "美國商務部", "executive-office-of-the-president": "美國總統"}
+
+
+def what_of(text):
+    return next((w for p, w in WHAT if re.search(p, text, re.I)), "其他")
+
+
+def get(url, timeout=60):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json,application/xml,text/xml,*/*"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def topics_of(text):
+    return [k for k, t in TOPICS.items() if re.search(t["kw"], text, re.I)]
+
+
+def direction(text):
+    if EASE.search(text):
+        return 1
+    if PRESS.search(text):
+        return -1
+    if HELP.search(text):
+        return 1
+    return 0
+
+
+def item(src, date, title, url, who, kind, text, weight, extra=None):
+    tp = topics_of(text)
+    if not tp:
+        return None
+    it = {"src": src, "date": date, "title": title[:160], "url": url, "who": who, "kind": kind, "dir": direction(text), "topics": tp, "w": weight,
+          "what": what_of(text)}
+    if extra:
+        it.update(extra)
+    return it
+
+
+# ---------- US Federal Register ----------
+FR = "https://www.federalregister.gov/api/v1"
+FR_AGENCIES = ["industry and security", "trade representative", "international trade administration", "standards and technology",
+               "securities and exchange", "foreign assets control", "investment security", "commerce department"]
+FR_KIND = {"Rule": ("規則", 2), "Proposed Rule": ("草案", 1), "Notice": ("公告", 1), "Presidential Document": ("總統文件", 2)}
+
+
+def fr_docs():
+    names = json.loads(get(f"{FR}/agencies.json"))
+    slugs = sorted({a["slug"] for a in names if any(k in a["name"].lower() for k in FR_AGENCIES)})
+    print("fr agencies", slugs, file=sys.stderr)
+    since = (NOW - timedelta(days=DAYS)).strftime("%Y-%m-%d")
+    fields = ["title", "type", "abstract", "publication_date", "html_url", "agencies", "action", "document_number"]
+    q = [("per_page", "1000"), ("order", "newest"), ("conditions[publication_date][gte]", since)] + [("fields[]", f) for f in fields]
+    out = []
+    for qs in ([("conditions[agencies][]", s) for s in slugs], [("conditions[type][]", "PRESDOCU")]):
+        d = json.loads(get(f"{FR}/documents.json?" + urllib.parse.urlencode(q + qs)))
+        print("fr count", d.get("count"), "got", len(d.get("results") or []), file=sys.stderr)
+        out += d.get("results") or []
+    items, seen = [], set()
+    for d in out:
+        if d.get("document_number") in seen:
+            continue
+        seen.add(d.get("document_number"))
+        title = d.get("title") or ""
+        text = f"{title} {d.get('action') or ''} {d.get('abstract') or ''}"
+        # Antidumping and countervailing notices name one product and one country: keep only those about Taiwan.
+        if re.search(r"antidumping|anti-dumping|countervailing", title, re.I) and "taiwan" not in title.lower():
+            continue
+        kind, w = FR_KIND.get(d.get("type"), ("公告", 1))
+        ags = d.get("agencies") or []
+        who = next((FR_WHO[a["slug"]] for a in ags if a.get("slug") in FR_WHO), None) or ("美國總統" if d.get("type") == "Presidential Document" else
+               "、".join(a.get("name", "") for a in ags if a.get("name"))[:80])
+        it = item("fr", d.get("publication_date", ""), title, d.get("html_url", ""), who, kind, text, w)
+        if it:
+            items.append(it)
+    return items
+
+
+# ---------- US lobbying disclosures ----------
+LDA = ["https://lda.gov/api/v1", "https://lda.senate.gov/api/v1"]
+LDA_ISSUE = {"TRD": "貿易", "TAX": "稅務", "SCI": "科技研究", "CPI": "電腦與資訊", "TEC": "電信", "DEF": "國防", "HOM": "國土安全",
+             "ENG": "能源", "FIN": "金融", "BAN": "銀行", "CSP": "消費者保護", "IMM": "移民", "LBR": "勞工", "MAN": "製造業",
+             "AUT": "汽車", "TRA": "運輸", "ENV": "環境", "FOR": "外交", "BUD": "預算", "GOV": "政府", "CPT": "智慧財產", "HCR": "醫療", "PHA": "藥品"}
+
+
+PERIOD = {"first_quarter": "第 1 季", "second_quarter": "第 2 季", "third_quarter": "第 3 季", "fourth_quarter": "第 4 季",
+          "mid_year": "上半年", "year_end": "下半年"}
+
+
+def lda(clients):
+    out, base = {}, None
+    year = NOW.year
+    for t, name in clients:
+        rows = None
+        for b in ([base] if base else LDA):
+            try:
+                url = f"{b}/filings/?" + urllib.parse.urlencode({"client_name": name, "filing_year": year, "page_size": 25, "ordering": "-dt_posted"})
+                rows = json.loads(get(url, 40)).get("results") or []
+                base = b
+                break
+            except Exception as e:
+                print("lda", b, name, "failed:", str(e)[:100], file=sys.stderr)
+        time.sleep(4.5)  # anonymous limit is 15 requests a minute
+        if not rows:
+            continue
+        first = name.split()[0].lower()
+        rows = [r for r in rows if first in ((r.get("client") or {}).get("name") or "").lower()]
+        if not rows:
+            continue
+        r0 = rows[0]
+        issues, bills = {}, set()
+        for r in rows:
+            if r.get("filing_period") != r0.get("filing_period") or r.get("filing_year") != r0.get("filing_year"):
+                continue
+            for a in r.get("lobbying_activities") or []:
+                c = a.get("general_issue_code") or ""
+                issues[c] = issues.get(c, 0) + 1
+                for m in re.finditer(r"\b(H\.\s?R\.|S\.)\s?(\d{1,5})\b", a.get("description") or ""):
+                    bills.add(f"{m.group(1).replace(' ', '')} {m.group(2)}")
+        out[t] = {"year": r0.get("filing_year"), "period": PERIOD.get(r0.get("filing_period"), r0.get("filing_period_display") or ""),
+                  "posted": (r0.get("dt_posted") or "")[:10], "issues": [LDA_ISSUE.get(c, c) for c, _ in sorted(issues.items(), key=lambda x: -x[1])][:4],
+                  "bills": sorted(bills)[:4], "url": r0.get("filing_document_url") or "", "n": len(rows)}
+    print("lda clients", len(clients), "with filings", len(out), "base", base, file=sys.stderr)
+    return out, base
+
+
+# ---------- Taiwan Executive Yuan Gazette ----------
+TW_GOV = re.compile(r"經濟部|國際貿易署|產業發展署|能源署|財政部|關務署|金融監督管理委員會|國家科學及技術委員會|數位發展部|行政院|國家發展委員會|國家金融安全")
+
+
+def gazette():
+    raw = get("https://gazette.nat.gov.tw/egFront/OpenData/downloadXML.jsp", 90)
+    root = ET.fromstring(raw)
+    recs = [r for r in root.iter() if r.find("Title") is not None]
+    print("gazette records", len(recs), "tags", [c.tag for c in recs[0]][:12] if recs else None, file=sys.stderr)
+    items = []
+    for r in recs:
+        g = lambda k: (r.findtext(k) or "").strip()
+        gov = g("PubGovName")
+        if not TW_GOV.search(gov):
+            continue
+        title = re.sub(r"\s+", "", g("Title"))
+        text = f"{title} {g('Keyword')} {g('Explain')[:300]}"
+        d = g("Date_Published").replace("/", "-")[:10]
+        url = g("PreviewStageURL") or (f"https://gazette.nat.gov.tw/egFront/detail.do?metaid={g('MetaId')}" if g("MetaId") else "")
+        it = item("tw_gazette", d, title, url, gov, g("Doc_Style_SName") or "公報", text, 1)
+        if it:
+            items.append(it)
+    return items
+
+
+# ---------- Taiwan Legislative Yuan bill proposals ----------
+def roc(d):
+    return f"{d.year - 1911}{d:%m%d}"
+
+
+def ly_bills():
+    url = f"https://www.ly.gov.tw/WebAPI/LegislativeBill.aspx?from={roc(NOW - timedelta(days=DAYS))}&to={roc(NOW)}&mode=json"
+    raw = get(url, 90).decode("utf-8-sig", "replace")
+    data = json.loads(raw)
+    rows = data if isinstance(data, list) else next((v for v in data.values() if isinstance(v, list)), [])
+    print("ly rows", len(rows), "keys", list(rows[0])[:12] if rows else None, file=sys.stderr)
+    items = []
+    for r in rows:
+        k = lambda *names: next((str(r[n]).strip() for n in names if r.get(n)), "")
+        title = k("billName", "提案名稱", "議案名稱", "title")
+        who = k("billProposer", "主提案", "提案人", "proposer")
+        d = k("date", "提案日期")
+        if re.fullmatch(r"\d{7}", d):
+            d = f"{int(d[:3]) + 1911}-{d[3:5]}-{d[5:]}"
+        it = item("ly", d, title, "https://www.ly.gov.tw/Pages/List.aspx?nodeid=153", who[:60], "法律提案", title, 0.5,
+                  {"cosign": k("billCosignatory", "連署提案", "連署人")[:120]})
+        if it:
+            items.append(it)
+    return items
+
+
+def safe(f, *a):
+    try:
+        return f(*a)
+    except Exception as e:
+        print("FAIL", f.__name__, str(e)[:200], file=sys.stderr)
+        return None
+
+
+def main():
+    HIST.mkdir(parents=True, exist_ok=True)
+    HF = HIST / "items.json"
+    hist = json.loads(HF.read_text()) if HF.exists() else []
+    fresh = []
+    for f in (fr_docs, gazette, ly_bills):
+        r = safe(f)
+        if r is not None:
+            fresh += r
+            print(f.__name__, "items", len(r), "dirs", {d: sum(1 for x in r if x["dir"] == d) for d in (1, 0, -1)}, file=sys.stderr)
+            for x in r[:4]:
+                print("  ", x["date"], x["dir"], x["topics"], x["title"][:90], file=sys.stderr)
+    key = lambda x: (x["src"], x["date"], x["title"])
+    have = {key(x) for x in hist}
+    hist += [x for x in fresh if key(x) not in have]
+    cut = (NOW - timedelta(days=DAYS)).strftime("%Y-%m-%d")
+    hist = sorted([x for x in hist if x.get("date", "") >= cut], key=lambda x: x["date"], reverse=True)
+    HF.write_text(json.dumps(hist, ensure_ascii=False, separators=(",", ":")))
+
+    score = {}
+    for x in hist:
+        for t in x["topics"]:
+            s = score.setdefault(t, {"s": 0.0, "up": 0, "down": 0})
+            s["s"] = round(s["s"] + x["dir"] * x["w"], 1)
+            if x["dir"]:
+                s["up" if x["dir"] > 0 else "down"] += 1
+
+    g = json.loads((R / "data/graph.json").read_text())
+    names = {c["code"]: c["name"] for c in g["companies"] if c.get("market") == "us" and c.get("code")}
+    prev = json.loads(OUT.read_text()) if OUT.exists() else {}
+    lob, base = safe(lda, sorted(names.items())) or (None, None)
+    out = {"generated": NOW.isoformat(timespec="minutes"), "days": DAYS,
+           "topics": {k: {"tw": t["tw"], "sic": t["sic"], "us": t["us"]} for k, t in TOPICS.items()},
+           "score": score, "items": hist[:300],
+           "lobby": lob if lob else prev.get("lobby", {}), "lobby_checked": NOW.strftime("%Y-%m-%d") if lob else prev.get("lobby_checked"),
+           "note": "只整理官方紀錄：美國聯邦公報、國會遊說申報（LDA.gov）、行政院公報、立法院法律提案。正面、負面由簡單字詞規則判斷，"
+                   "不確定的列為中性；不評論政黨，也不是買賣建議。"
+                   "遊說資料取自 LDA.gov，美國參議院公共紀錄辦公室無法擔保下載後的資料或據此所做的分析。"}
+    OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+    print("policy items", len(hist), "score", score, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
