@@ -384,7 +384,8 @@ def congress_hearings():
         c0 = (d.get("committees") or [{}])[0]
         com = committee_zh(f"{c0.get('chamber') or d.get('chamber') or ''} {c0.get('name') or ''}")
         it = item("hearing", (d.get("date") or "")[:10], title, docs[0] if docs else "", com, "聽證會", title, 0.5, head=title)
-        if it:
+        if it:  # a hearing is questioning, not an action, and its titles list many bill numbers, so it stays neutral
+            it["dir"], it["what"] = 0, "其他"
             items.append(it)
     print("congress meetings", len(ms), "types", types, "hearings kept", len(items), file=sys.stderr)
     return items
