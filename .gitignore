@@ -1,3 +1,5 @@
 dist/
 __pycache__/
 data/index.json
+history/
+data/market.json

@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Market environment and long-term "heat" per stock (descriptive only, not a buy/sell signal).
+
+Sources (all government open data under OGDL-Taiwan-1.0, attribution required):
+  - TWSE OpenAPI: STOCK_DAY_ALL (daily close/volume), STOCK_DAY_AVG_ALL (monthly average price),
+    FMTQIK (TAIEX and market turnover), MI_MARGN (margin balances)
+  - TPEx OpenAPI: tpex_mainboard_daily_close_quotes, tpex_mainboard_margin_balance, tpex_index
+  - NDC 景氣指標及燈號 via data.gov.tw dataset 6099 (monthly business-cycle signal)
+Each run saves one snapshot per trading day into history/tw/<yyyymmdd>.json (the history branch), so
+20/60/120-day measures build up over time. Until enough days exist, the heat uses what is available today
+(close vs monthly average). Writes data/market.json. Network failures leave the previous file in place.
+"""
+import csv, io, json, statistics, sys, urllib.request
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+R = Path(__file__).resolve().parent.parent
+HIST = R / "history" / "tw"
+OUT = R / "data" / "market.json"
+UA = "stock-map/0.1 (personal, non-commercial)"
+TW = timezone(timedelta(hours=8))
+
+
+def get(url, timeout=90):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json,text/csv,*/*"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def getj(url):
+    try:
+        return json.loads(get(url))
+    except Exception as e:
+        print("FAIL", url, str(e)[:120], file=sys.stderr)
+        return None
+
+
+def num(x):
+    try:
+        return float(str(x).replace(",", "").replace("+", "").strip())
+    except Exception:
+        return None
+
+
+def roc(d):  # '1151210' -> '20261210'
+    d = str(d).strip().replace("/", "")
+    if len(d) == 7 and d.isdigit():
+        return f"{int(d[:3]) + 1911}{d[3:]}"
+    if len(d) == 8 and d.isdigit():
+        return d
+    return None
+
+
+def pick(row, *keys):
+    for k in keys:
+        if k in row and row[k] not in (None, ""):
+            return row[k]
+    return None
+
+
+# ---------- 1. today's snapshot ----------
+def snapshot():
+    snap = {"twse": {}, "tpex": {}, "margin": {}, "taiex": None, "turnover": None, "tpexidx": None, "date": None}
+    rows = getj("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL") or []
+    for r in rows:
+        c, cl, v = r.get("Code"), num(r.get("ClosingPrice")), num(r.get("TradeVolume"))
+        if c and cl:
+            snap["twse"][c] = [cl, v or 0]
+        snap["date"] = snap["date"] or roc(r.get("Date"))
+    rows = getj("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes") or []
+    if rows:
+        print("tpex quote keys", list(rows[0].keys())[:20], file=sys.stderr)
+    for r in rows:
+        c = pick(r, "SecuritiesCompanyCode", "Code", "代號")
+        cl = num(pick(r, "Close", "ClosingPrice", "收盤"))
+        v = num(pick(r, "TradingShares", "TradeVolume", "成交股數"))
+        if c and cl:
+            snap["tpex"][c] = [cl, v or 0]
+        snap["date"] = snap["date"] or roc(pick(r, "Date", "日期"))
+    rows = getj("https://openapi.twse.com.tw/v1/exchangeReport/MI_MARGN") or []
+    for r in rows:
+        c, m = r.get("股票代號"), num(r.get("融資今日餘額"))
+        if c and m is not None:
+            snap["margin"][c] = m
+    rows = getj("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_margin_balance") or []
+    if rows:
+        print("tpex margin keys", list(rows[0].keys())[:20], file=sys.stderr)
+    for r in rows:
+        c = pick(r, "SecuritiesCompanyCode", "Code", "代號")
+        m = num(pick(r, "MarginPurchaseBalance", "融資餘額", "MarginBalance"))
+        if c and m is not None:
+            snap["margin"][c] = m
+    fm = getj("https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK") or []
+    if fm:
+        last = fm[-1]
+        snap["taiex"], snap["turnover"] = num(last.get("TAIEX")), num(last.get("TradeValue"))
+        snap["fmtqik"] = [[roc(x.get("Date")), num(x.get("TAIEX")), num(x.get("TradeValue"))] for x in fm]
+    ti = getj("https://www.tpex.org.tw/openapi/v1/tpex_index") or []
+    if ti:
+        print("tpex index sample", json.dumps(ti[-1], ensure_ascii=False)[:200], file=sys.stderr)
+    return snap
+
+
+def monthly_avg():
+    rows = getj("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_AVG_ALL") or []
+    return {r["Code"]: (num(r.get("ClosingPrice")), num(r.get("MonthlyAveragePrice"))) for r in rows if r.get("Code")}
+
+
+# ---------- 2. NDC business-cycle signal ----------
+LIGHTS = [(16, "藍燈", "blue"), (22, "黃藍燈", "yellowblue"), (31, "綠燈", "green"), (37, "黃紅燈", "yellowred"), (45, "紅燈", "red")]
+
+
+def light_of(score):
+    for hi, zh, en in LIGHTS:
+        if score <= hi:
+            return zh, en
+    return "紅燈", "red"
+
+
+def ndc():
+    meta = getj("https://data.gov.tw/api/v2/rest/dataset/6099")
+    if not meta:
+        return None
+    best = None
+    for d in meta.get("result", {}).get("distribution", []):
+        names = [f.get("name", "") for f in d.get("resourceField", [])]
+        url = d.get("resourceDownloadUrl")
+        print("ndc resource", d.get("resourceFormat"), url, [n for n in names if "分" in n or "燈" in n or "信號" in n][:4], file=sys.stderr)
+        if url and any("分數" in n or "信號" in n for n in names) and (d.get("resourceFormat") or "").upper() in ("CSV", "JSON"):
+            best = best or (url, d.get("resourceFormat").upper())
+    if not best:
+        return None
+    try:
+        raw = get(best[0])
+    except Exception as e:
+        print("FAIL ndc download", str(e)[:120], file=sys.stderr)
+        return None
+    if best[1] == "JSON":
+        rows = json.loads(raw)
+    else:
+        text = raw.decode("utf-8-sig", "replace")
+        rows = list(csv.DictReader(io.StringIO(text)))
+    if not rows:
+        return None
+    keys = list(rows[0].keys())
+    print("ndc columns", keys, file=sys.stderr)
+    sk = next((k for k in keys if "綜合判斷分數" in k or ("對策信號" in k and "分" in k)), None)
+    dk = next((k for k in keys if k.lower() in ("date", "日期", "年月") or "Date" in k), keys[0])
+    if not sk:
+        return None
+    hist = []
+    for r in rows:
+        s = num(r.get(sk))
+        d = str(r.get(dk) or "").strip()
+        if s is not None and d:
+            hist.append([d[:7].replace("/", "-"), int(round(s))])
+    hist.sort()
+    if not hist:
+        return None
+    m, s = hist[-1]
+    zh, en = light_of(s)
+    print("ndc latest", m, s, zh, file=sys.stderr)
+    return {"month": m, "score": s, "light": zh, "key": en, "history": [[h[0], h[1], light_of(h[1])[1]] for h in hist[-24:]],
+            "source": "國家發展委員會 景氣指標及燈號（政府資料開放平臺 6099）"}
+
+
+# ---------- 3. heat ----------
+def load_history():
+    days = []
+    if HIST.exists():
+        for f in sorted(HIST.glob("*.json")):
+            try:
+                days.append(json.loads(f.read_text()))
+            except Exception:
+                pass
+    return days
+
+
+def pct_rank(vals):
+    """value -> 0..100 percentile within the list (ties share)."""
+    s = sorted(v for v in vals.values() if v is not None)
+    if len(s) < 5:
+        return {}
+    out = {}
+    import bisect
+    for k, v in vals.items():
+        if v is not None:
+            out[k] = round(100 * bisect.bisect_left(s, v) / max(len(s) - 1, 1))
+    return out
+
+
+def heat(days, mavg):
+    """Per stock: trend (return vs market), activity (recent volume vs longer average), stretch (distance above
+    its moving average). Each ranked 0-100 across the market; heat = average of the available ranks."""
+    n = len(days)
+    series = {}
+    for d in days:
+        for mk in ("twse", "tpex"):
+            for c, (cl, v) in d.get(mk, {}).items():
+                series.setdefault(c, []).append((cl, v))
+    mkt = [d.get("taiex") for d in days if d.get("taiex")]
+    trend, act, stretch = {}, {}, {}
+    if n >= 20:
+        mret = (mkt[-1] / mkt[-20] - 1) if len(mkt) >= 20 else 0
+        for c, s in series.items():
+            if len(s) >= 20:
+                trend[c] = s[-1][0] / s[-20][0] - 1 - mret
+                ma = statistics.fmean(x[0] for x in s[-min(len(s), 60):])
+                stretch[c] = s[-1][0] / ma - 1
+            if len(s) >= 40:
+                short = statistics.fmean(x[1] for x in s[-20:])
+                long_ = statistics.fmean(x[1] for x in s[-min(len(s), 120):])
+                act[c] = short / long_ if long_ else None
+        basis = f"近 {min(n, 120)} 個交易日"
+    else:
+        # not enough history yet: close vs this month's average price (listed stocks only)
+        for c, (cl, av) in mavg.items():
+            if cl and av:
+                stretch[c] = cl / av - 1
+        basis = "本月均價（歷史資料累積中）"
+    ranks = [pct_rank(x) for x in (trend, act, stretch)]
+    out = {}
+    for c in set().union(*[r.keys() for r in ranks]):
+        vs = [r[c] for r in ranks if c in r]
+        out[c] = {"h": round(sum(vs) / len(vs))}
+        if c in ranks[0]: out[c]["t"] = ranks[0][c]
+        if c in ranks[1]: out[c]["a"] = ranks[1][c]
+        if c in ranks[2]: out[c]["s"] = ranks[2][c]
+    return out, basis, n
+
+
+def market_temp(days, snap, mavg, stocks):
+    """Our own transparent market temperature (0-100) from public components: breadth (share of stocks above
+    their average), turnover vs its recent average, and margin balance change. Labelled as ours."""
+    parts = {}
+    above = [1 if cl > av else 0 for cl, av in mavg.values() if cl and av]
+    if above:
+        parts["breadth"] = round(100 * sum(above) / len(above))
+    fm = snap.get("fmtqik") or []
+    vals = [x[2] for x in fm if x[2]]
+    if len(vals) >= 5:
+        r = vals[-1] / statistics.fmean(vals[:-1])
+        parts["turnover"] = max(0, min(100, round(50 + (r - 1) * 100)))
+    if len(days) >= 20:
+        m0 = sum(days[-20].get("margin", {}).values()); m1 = sum(days[-1].get("margin", {}).values())
+        if m0:
+            parts["margin"] = max(0, min(100, round(50 + (m1 / m0 - 1) * 500)))
+    if not parts:
+        return None
+    t = round(sum(parts.values()) / len(parts))
+    label = "偏冷" if t < 35 else "持平" if t < 60 else "偏熱" if t < 80 else "過熱"
+    return {"score": t, "label": label, "parts": parts}
+
+
+def main():
+    snap = snapshot()
+    mavg = monthly_avg()
+    if snap["date"] and (snap["twse"] or snap["tpex"]):
+        HIST.mkdir(parents=True, exist_ok=True)
+        keep = {k: snap[k] for k in ("date", "twse", "tpex", "margin", "taiex", "turnover")}
+        (HIST / f"{snap['date']}.json").write_text(json.dumps(keep, ensure_ascii=False, separators=(",", ":")))
+        print("saved snapshot", snap["date"], len(snap["twse"]), len(snap["tpex"]), len(snap["margin"]), file=sys.stderr)
+    days = load_history()
+    stocks, basis, n = heat(days, mavg)
+    prev = json.loads(OUT.read_text()) if OUT.exists() else {}
+    out = {
+        "generated": datetime.now(TW).isoformat(timespec="seconds"),
+        "date": snap["date"] or prev.get("date"),
+        "days": n,
+        "basis": basis,
+        "ndc": ndc() or prev.get("ndc"),
+        "temp": market_temp(days, snap, mavg, stocks) or prev.get("temp"),
+        "taiex": snap.get("taiex") or prev.get("taiex"),
+        "stocks": stocks or prev.get("stocks", {}),
+        "note": "熱度只描述近期股價走勢、成交熱絡程度與偏離均價的程度，在全市場中的排名（0 到 100），不是買賣建議。",
+    }
+    OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+    print("market.json", out["date"], "stocks", len(out["stocks"]), "ndc", (out["ndc"] or {}).get("light"), "temp", out["temp"], file=sys.stderr)
+    for c in ("2330", "2327", "2454", "3711"):
+        print("sample heat", c, out["stocks"].get(c), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

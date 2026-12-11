@@ -5,6 +5,8 @@ from pathlib import Path
 R = Path(__file__).resolve().parent
 data = {k: json.loads((R / f"data/{f}").read_text()) for k, f in
         [("graph", "graph.json"), ("news", "news.json"), ("sources", "sources.json")]}
+mk = R / "data/market.json"  # market heat + environment (collector/market.py); optional
+data["market"] = json.loads(mk.read_text()) if mk.exists() else None
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 # Optional account sync: the Firebase web config (public by design; Firestore rules protect the data) comes
 # from the FIREBASE_CONFIG repository variable or data/firebase.json. Without it, sign-in stays hidden.

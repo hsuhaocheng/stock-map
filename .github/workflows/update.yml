@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -32,9 +32,20 @@ jobs:
         env:
           SEC_UA: ${{ vars.SEC_UA }}
         run: python3 collector/listing.py
-      - name: 資料研究（只寫入紀錄）
+      - name: 取得每日行情歷史（history 分支）
+        run: |
+          git config user.name "stock-map-bot"
+          git config user.email "stock-map-bot@users.noreply.github.com"
+          if git fetch --depth=1 origin history:history; then git worktree add history history; else git worktree add --orphan -b history history; fi
+      - name: 市場熱度與景氣指標
         continue-on-error: true
-        run: python3 collector/probe.py
+        run: python3 collector/market.py
+      - name: 保存每日行情歷史
+        continue-on-error: true
+        run: |
+          cd history
+          git add -A
+          if ! git diff --cached --quiet; then git commit -qm "snapshot $(date -u +%F)" && git push origin history; fi
       - name: 產生網頁
         env:
           FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG }}
