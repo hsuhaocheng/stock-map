@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build data/index.json: every listed stock for the search box, with a size figure for ranking.
 
-Taiwan: TWSE OpenAPI (上市公司基本資料 + 每日收盤) and TPEx OpenAPI (上櫃), market cap = shares x close (TWD).
-US: SEC company_tickers.json (its order follows company size) when SEC_UA is set (SEC asks for a contact
+Taiwan: TWSE OpenAPI (上市公司基本資料 + 每日收盤) and TPEx OpenAPI (上櫃), market cap = shares x close, kept in USD so both markets rank together.
+US: SEC company_tickers.json when SEC_UA is set; the file is listed roughly largest company first, so size is
+an estimate from that rank (about 4.5 trillion / rank^0.85 USD), good enough for ordering, never shown (SEC asks for a contact
 email in the User-Agent); otherwise Nasdaq Trader symbol directory files (no size; ranked after).
 Each source may fail on its own; the rest still build. Row: [code, name, market, size, english/alias].
 """
@@ -21,9 +22,11 @@ def get(url, ua=UA):
 
 
 def key(row, *subs):
-    for k in row:
-        if any(s in k for s in subs):
-            return k
+    """First column whose name contains one of subs, trying subs in order (so preferred names win)."""
+    for s in subs:
+        for k in row:
+            if s in k:
+                return k
     return None
 
 
@@ -44,11 +47,11 @@ def tw_market(info_url, close_url, label, report):
     i0, c0 = info[0], close[0]
     print(label, "info keys:", list(i0)[:40], file=sys.stderr)
     print(label, "close keys:", list(c0)[:20], file=sys.stderr)
-    kc, kn = key(i0, "公司代號", "Code"), key(i0, "公司簡稱", "公司名稱", "Name")
-    ke = key(i0, "英文簡稱")
-    ks, kcap = key(i0, "普通股數"), key(i0, "實收資本額")
-    cc = key(c0, "Code", "代號", "SecuritiesCompanyCode")
-    cp = key(c0, "ClosingPrice", "Close", "收盤")
+    kc, kn = key(i0, "公司代號", "SecuritiesCompanyCode", "Code"), key(i0, "公司簡稱", "CompanyAbbreviation", "公司名稱", "Name")
+    ke = key(i0, "英文簡稱", "Symbol")
+    ks, kcap = key(i0, "普通股數", "IssueShares"), key(i0, "實收資本額", "Paidin.Capital")
+    cc = key(c0, "SecuritiesCompanyCode", "Code", "代號")
+    cp = key(c0, "ClosingPrice", "收盤", "Close")
     price = {str(r[cc]).strip(): num(r[cp]) for r in close if cc and cp}
     out = []
     for r in info:
@@ -59,7 +62,7 @@ def tw_market(info_url, close_url, label, report):
         if not shares and kcap:
             shares = num(r.get(kcap)) / 10  # par value NT$10
         size = shares * price.get(code, 0.0)
-        out.append([code, str(r.get(kn, "")).strip(), "tw", round(size), str(r.get(ke, "")).strip() if ke else ""])
+        out.append([code, str(r.get(kn, "")).strip(), "tw", round(size / USD_TWD), str(r.get(ke, "")).strip() if ke else ""])
     report.append({"source": label, "ok": True, "count": len(out), "priced": sum(1 for x in out if x[3])})
     return out
 
@@ -77,7 +80,7 @@ def us_sec(report):
     out, n = [], len(d)
     for i in sorted(d, key=int):
         v = d[i]
-        out.append([v["ticker"].upper(), v["title"].title(), "us", round(1e15 / (int(i) + 1)), ""])
+        out.append([v["ticker"].upper(), v["title"].title(), "us", round(4.5e12 / (int(i) + 1) ** 0.85), ""])
     report.append({"source": "sec_tickers", "ok": True, "count": len(out)})
     return out
 
