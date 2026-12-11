@@ -32,9 +32,6 @@ jobs:
         env:
           SEC_UA: ${{ vars.SEC_UA }}
         run: python3 collector/listing.py
-      - name: 資料研究（只寫入紀錄）
-        continue-on-error: true
-        run: python3 collector/probe.py
       - name: 產生網頁
         env:
           FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG }}

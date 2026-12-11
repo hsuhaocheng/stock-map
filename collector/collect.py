@@ -43,7 +43,7 @@ def parse_rss(raw, src):
     root = ET.fromstring(raw)
     for it in root.iter("item"):
         title = (it.findtext("title") or "").strip()
-        link = (it.findtext("link") or "").strip()
+        link = html.unescape((it.findtext("link") or "").strip())
         pub = it.findtext("pubDate")
         try:
             t = parsedate_to_datetime(pub).astimezone(TPE).isoformat() if pub else ""
