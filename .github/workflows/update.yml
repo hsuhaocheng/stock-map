@@ -27,6 +27,11 @@ jobs:
           python-version: "3.12"
       - name: 抓取新聞與公告
         run: python3 collector/collect.py
+      - name: 建立全市場股票清單（搜尋用）
+        continue-on-error: true
+        env:
+          SEC_UA: ${{ vars.SEC_UA }}
+        run: python3 collector/listing.py
       - name: 產生網頁
         run: python3 build.py
       - uses: actions/upload-pages-artifact@v3
