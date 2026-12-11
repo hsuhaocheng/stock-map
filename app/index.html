@@ -79,7 +79,7 @@ body.gated .app{visibility:hidden}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#f2f2f2;font-weight:700}
 .chip[aria-pressed=true] .dot.tw{background:#f2f2f2}
 .dot{width:11px;height:11px;display:inline-block;flex:none;border-radius:2px}
-.dot.tw{background:var(--tw)}.dot.us{background:var(--us)}
+.dot.tw{background:var(--tw)}.dot.us{background:var(--us)}.dot.other{background:#8a8a8a}
 .co{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:end;margin:22px 0 10px}
 .pill{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--ink);border-radius:999px;padding:2px 14px;font-size:15px;font-weight:700;letter-spacing:.06em}
 .co h2{font-size:clamp(40px,7vw,64px);line-height:1.05;margin:12px 0 8px;font-weight:900;letter-spacing:-.02em}
@@ -240,7 +240,7 @@ extra.forEach(c=>{G.companies.push(c);byId[c.id]=c;tagNews(c)});
 const srcById=Object.fromEntries(S.sources.map(s=>[s.id,s]));
 const LV={filing:'官方申報',site:'公司新聞稿',media:'媒體報導'};
 const DASH={filing:'',site:'9 6',media:'2 6'};
-const MK={tw:'台股',us:'美股'};
+const MK={tw:'台股',us:'美股',other:'海外／未上市'};
 const short=c=>c.stub?c.name.replace(/,? (Inc|Corp|Corporation|Co|Ltd|Plc|A\/S|Ag|Sa|Nv|Se|Holdings?|Group)\.?$/i,''):c.name.replace(/ .*/,'');
 let cur=store.get('cur','2330'); if(!byId[cur])cur='2330';
 let tab='map',open=null;
@@ -282,7 +282,7 @@ function go(id,{scroll=true}={}){if(!byId[id])return;cur=id;zoomed=true;open=nul
 // where they fit. That repo has no licence file, so no code is copied from it; the library here is
 // 3d-force-graph (MIT), the plain-JavaScript version of the react-force-graph-3d library it uses.
 // If WebGL or the library is missing (old TV browser, CDN blocked) the flat SVG map below is used instead.
-const COL={tw:'#141414',us:'#c2410c'},DIM='rgba(150,150,150,0.5)',WID={filing:1.8,site:1.1,media:0.6};
+const COL={tw:'#141414',us:'#c2410c',other:'#8a8a8a'},DIM='rgba(150,150,150,0.5)',WID={filing:1.8,site:1.1,media:0.6};
 let zoomed=false,figEl=null,FG=null,raf=0,netKey='',netNodes=[],NB=null,pendingFit=false;
 const has3D=(()=>{try{if(typeof window.ForceGraph3D!=='function')return false;const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
 let use3D=has3D;
@@ -291,7 +291,7 @@ function visible(){
     const base=new Set(watch.filter(id=>shown.has(id))),links=G.links.filter(l=>base.has(l.a)||base.has(l.b));
     const ns=new Set(base);links.forEach(l=>{ns.add(l.a);ns.add(l.b)});
     return{nodes:G.companies.map(c=>c.id).filter(id=>ns.has(id)),links,base}}
-  return{nodes:G.companies.filter(c=>!c.stub).map(c=>c.id),links:G.links,base:new Set()};
+  return{nodes:G.companies.filter(c=>!c.stub||watch.includes(c.id)).map(c=>c.id),links:G.links,base:new Set()};
 }
 function degMap(V){const d=Object.fromEntries(V.nodes.map(id=>[id,0]));V.links.forEach(l=>{if(l.a in d)d[l.a]++;if(l.b in d)d[l.b]++});return d}
 function focusSet(V){if(!V.nodes.includes(cur))return null;const s=new Set([cur]);V.links.forEach(l=>{if(l.a===cur)s.add(l.b);if(l.b===cur)s.add(l.a)});return s}
@@ -316,6 +316,7 @@ function hintText(V){
   if(mapMode==='mine'&&!watch.length)return'尚無自選股，請用上方搜尋加入。';
   if(mapMode==='mine'&&!V.base.size)return'請在上方選擇要顯示的自選股。';
   if(byId[cur].stub&&!V.nodes.includes(cur))return`${short(byId[cur])}的關聯資料尚未建立，因此不在圖中。`;
+  if(byId[cur].stub)return`${short(byId[cur])}的關聯資料尚未建立，圖中先只顯示這家公司。`;
   if(!V.nodes.includes(cur))return`${short(byId[cur])}不在目前的圖中，點選圖中公司即可查看。`;
   return use3D?'點選節點顯示關聯。單指旋轉，雙指縮放。':'點選節點顯示關聯。';
 }
@@ -483,7 +484,7 @@ function drawCP(){
   const c=byId[cur],w=watch.includes(cur),cnt=Object.fromEntries(CO_TYPES.map(t=>[t,itemsOf(cur,t).length]));
   const L=cpType?itemsOf(cur,cpType):[];
   el.hidden=false;
-  el.innerHTML=`<div class="cph"><span class="dot ${c.market}" style="margin-top:9px"></span><h3>${esc(c.name)}<small>${esc(c.code)}・${MK[c.market]}${c.stub?'・關聯資料尚未建立':''}</small></h3><button class="x" id="cpX" type="button" aria-label="關閉">×</button></div>
+  el.innerHTML=`<div class="cph"><span class="dot ${c.market}" style="margin-top:9px"></span><h3>${esc(c.name)}<small>${c.code?esc(c.code)+"・":""}${MK[c.market]}${c.stub?'・關聯資料尚未建立':''}</small></h3><button class="x" id="cpX" type="button" aria-label="關閉">×</button></div>
   <div class="cpb">
     <div class="row"><button class="btn${w?'':' solid'}" id="cpStar" type="button" aria-pressed="${w}">${w?'★ 已加入自選':'加入自選'}</button><button class="link" id="cpRel" type="button">關聯明細</button></div>
     ${CO_TYPES.some(t=>cnt[t])?`<div class="tyrow" role="group" aria-label="資訊類型">${CO_TYPES.filter(t=>cnt[t]).map(t=>`<button class="ty" data-cpt="${t}" aria-pressed="${cpType===t}">${TY[t]}<b>${cnt[t]}</b></button>`).join('')}</div>`:''}
@@ -519,7 +520,7 @@ const pairs=()=>{const set=new Set(watch);return G.links.filter(l=>set.has(l.a)&
 function pickChip(id){const n=esc(short(byId[id])),on=shown.has(id),lk=pairs().some(l=>l.a===id||l.b===id);
   return `<span class="pk${on?' on':''}" data-chip="${esc(id)}"><button class="pkc" data-pick="${esc(id)}" aria-pressed="${on}" aria-label="${on?'在圖中隱藏':'在圖中顯示'}${n}"><i aria-hidden="true">${on?'✓':''}</i></button><button class="pkb" data-psel="${esc(id)}" aria-pressed="${pickSel===id}"${lk?` aria-label="${n}，有關聯，點選顯示關係線"`:''}><span class="nm">${n}</span>${lk?'<span class="lk" aria-hidden="true"></span>':''}</button><button class="pkx" data-unwatch="${esc(id)}" aria-label="把${n}移出自選股">×</button></span>`}
 function pickRow(){
-  const box=m=>{const L=watch.filter(id=>byId[id].market===m);return `<div class="pbox ${m}"><div class="ph"><span class="dot ${m}"></span>${MK[m]}</div>${L.length?L.map(pickChip).join(''):'<span class="muted">—</span>'}</div>`};
+  const box=m=>{const L=watch.filter(id=>byId[id].market===m||(m==='tw'&&byId[id].market==='other'));return `<div class="pbox ${m}"><div class="ph"><span class="dot ${m}"></span>${MK[m]}</div>${L.length?L.map(pickChip).join(''):'<span class="muted">—</span>'}</div>`};
   const leg=(cls,arrow)=>`<svg width="40" height="12" aria-hidden="true"><line x1="2" y1="6" x2="${arrow?30:38}" y2="6" class="pl ${cls}"/>${arrow?'<path d="M30 1 L38 6 L30 11 Z" class="ah"/>':''}</svg>`;
   return `<div class="pick"><div class="lab">點公司看關係線・方框決定是否顯示在圖中・× 移出自選</div>
     <div class="pgrid" id="pgrid">${box('tw')}<div class="pgut" aria-hidden="true"></div>${box('us')}<svg class="plines" id="plines" aria-hidden="true"></svg></div>
@@ -536,12 +537,12 @@ function drawPickLines(){
   if(!mine.length){sv.innerHTML='';return}
   const G0=g.getBoundingClientRect(),gw=g.querySelector('.pgut').getBoundingClientRect().width||48;
   const box=id=>{const el=g.querySelector(`[data-chip="${id}"]`);return el?el.getBoundingClientRect():null};
-  const me=box(pickSel),meTw=byId[pickSel].market==='tw';if(!me)return;
+  const me=box(pickSel),meTw=byId[pickSel].market!=='us';if(!me)return;
   // one line per related chip; starts fan out a little so lines never sit on top of each other
   const items=mine.map(l=>{const o=l.a===pickSel?l.b:l.a,[f,t,st]=flow(l);return{o,st,out:f===pickSel,r:box(o)}}).filter(x=>x.r).sort((a,b)=>a.r.top-b.r.top);
   let h='';
   items.forEach((x,i)=>{
-    const oTw=byId[x.o].market==='tw',sy=me.top+me.height/2-G0.top+(i-(items.length-1)/2)*7;
+    const oTw=byId[x.o].market!=='us',sy=me.top+me.height/2-G0.top+(i-(items.length-1)/2)*7;
     const sx=(meTw?me.right:me.left)-G0.left,ex=(oTw?x.r.right:x.r.left)-G0.left,ey=x.r.top+x.r.height/2-G0.top;
     let d;
     if(oTw===meTw){const bx=sx+(meTw?1:-1)*gw*(0.45+0.12*i);d=`M${sx} ${sy} C${bx} ${sy} ${bx} ${ey} ${ex} ${ey}`} // same box: a bracket in the gutter

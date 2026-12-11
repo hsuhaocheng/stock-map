@@ -259,6 +259,174 @@
    ],
    "what": "網通晶片、客製化 AI ASIC",
    "market": "us"
+  },
+  {
+   "id": "2327",
+   "code": "2327",
+   "name": "國巨",
+   "aliases": [
+    "國巨",
+    "Yageo",
+    "國巨股份"
+   ],
+   "what": "被動元件（電阻、電容、電感）",
+   "market": "tw"
+  },
+  {
+   "id": "KEMET",
+   "code": "",
+   "name": "基美",
+   "aliases": [
+    "KEMET",
+    "TOKIN"
+   ],
+   "what": "鉭質、陶瓷電容（未上市）",
+   "market": "other"
+  },
+  {
+   "id": "Chilisin",
+   "code": "",
+   "name": "奇力新",
+   "aliases": [
+    "奇力新",
+    "Chilisin"
+   ],
+   "what": "電感、磁性元件（已下市）",
+   "market": "other"
+  },
+  {
+   "id": "Pulse",
+   "code": "",
+   "name": "普思",
+   "aliases": [
+    "Pulse Electronics"
+   ],
+   "what": "磁性元件、天線（未上市）",
+   "market": "other"
+  },
+  {
+   "id": "Brightking",
+   "code": "",
+   "name": "君耀",
+   "aliases": [
+    "君耀",
+    "Brightking"
+   ],
+   "what": "電路保護元件（未上市）",
+   "market": "other"
+  },
+  {
+   "id": "6957.T",
+   "code": "",
+   "name": "芝浦電子",
+   "aliases": [
+    "芝浦電子",
+    "Shibaura Electronics"
+   ],
+   "what": "溫度感測器（東證已下市）",
+   "market": "other"
+  },
+  {
+   "id": "Telemecanique",
+   "code": "",
+   "name": "Telemecanique 感測器",
+   "aliases": [
+    "Telemecanique"
+   ],
+   "what": "工業感測器（事業部）",
+   "market": "other"
+  },
+  {
+   "id": "2375",
+   "code": "2375",
+   "name": "凱美",
+   "aliases": [
+    "凱美",
+    "凱美電機",
+    "Kaimei"
+   ],
+   "what": "鋁質電解電容",
+   "market": "tw"
+  },
+  {
+   "id": "6719",
+   "code": "6719",
+   "name": "力智",
+   "aliases": [
+    "力智",
+    "力智電子",
+    "uPI"
+   ],
+   "what": "電源管理 IC",
+   "market": "tw"
+  },
+  {
+   "id": "6138",
+   "code": "6138",
+   "name": "茂達",
+   "aliases": [
+    "茂達",
+    "茂達電子",
+    "ANPEC"
+   ],
+   "what": "類比、電源 IC",
+   "market": "tw"
+  },
+  {
+   "id": "8261",
+   "code": "8261",
+   "name": "富鼎",
+   "aliases": [
+    "富鼎",
+    "富鼎先進"
+   ],
+   "what": "功率 MOSFET",
+   "market": "tw"
+  },
+  {
+   "id": "6271",
+   "code": "6271",
+   "name": "同欣電",
+   "aliases": [
+    "同欣電",
+    "同欣電子",
+    "Tong Hsing"
+   ],
+   "what": "半導體構裝",
+   "market": "tw"
+  },
+  {
+   "id": "AAPL",
+   "code": "AAPL",
+   "name": "蘋果",
+   "aliases": [
+    "蘋果",
+    "Apple"
+   ],
+   "what": "消費電子",
+   "market": "us"
+  },
+  {
+   "id": "ARW",
+   "code": "ARW",
+   "name": "艾睿電子",
+   "aliases": [
+    "艾睿",
+    "Arrow Electronics"
+   ],
+   "what": "電子零件通路",
+   "market": "us"
+  },
+  {
+   "id": "AVT",
+   "code": "AVT",
+   "name": "安富利",
+   "aliases": [
+    "安富利",
+    "Avnet"
+   ],
+   "what": "電子零件通路",
+   "market": "us"
   }
  ],
  "links": [
@@ -598,10 +766,209 @@
     "date": "2026-06-28 年度",
     "quote": "most significant customers ... and Taiwan Semiconductor Manufacturing Company（台積電名列最重要的客戶之一）"
    }
+  },
+  {
+   "a": "2327",
+   "b": "KEMET",
+   "label": "國巨持股 100%",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2026 年第一季合併財報 附註一",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
+    "date": "2026-05-08",
+    "quote": "於 109 年 6 月以現金交割方式取得 KEMET Corporation 100%之股權"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "Chilisin",
+   "label": "國巨持股 100%",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2026 年第一季合併財報 附註一",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
+    "date": "2026-05-08",
+    "quote": "奇力新公司成為本公司 100%持股之子公司並終止上市及撤銷公開發行"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "Pulse",
+   "label": "國巨持股 100%",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2026 年第一季合併財報 附註一",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
+    "date": "2026-05-08",
+    "quote": "於 107 年以現金交割方式分別取得君耀控股股份有限公司及 Pulse Electronics Corporation 100%之股權"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "Brightking",
+   "label": "國巨持股 100%",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2026 年第一季合併財報 附註一",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
+    "date": "2026-05-08",
+    "quote": "於 107 年以現金交割方式分別取得君耀控股股份有限公司及 Pulse Electronics Corporation 100%之股權"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "6957.T",
+   "label": "國巨持股 100%",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2026 年第一季合併財報 附註一",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
+    "date": "2026-05-08",
+    "quote": "於 115 年 1 月以現金交割方式取得剩餘股權，該交易完成後合併公司持有其 100%股權"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "Telemecanique",
+   "label": "國巨收購 100%（事業部）",
+   "type": "子公司",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2026 年第一季英文合併財報 Note 1",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/115Q1%E5%9C%8B%E5%B7%A8%E8%8B%B1%E6%96%87%E5%90%88%E4%BD%B5%E8%B2%A1%E5%A0%B1.pdf",
+    "date": "2026-05-08",
+    "quote": "In November 2023, the Group acquired 100% interest of the advanced industrial and telemecanique sensors business division"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "2375",
+   "label": "國巨綜合持股 12.86%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2025 年報 綜合持股比例表",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/Yageo%202025%20Annual%20Report_c.pdf",
+    "date": "2026",
+    "quote": "凱美電機 直接 7.15%，綜合持股 12.86%"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "6719",
+   "label": "國巨持股 21.03%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2026 年第一季合併財報 附註十四",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
+    "date": "2026-03-31",
+    "quote": "力智電子 21.03%"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "6138",
+   "label": "國巨持股 24.01%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2026 年第一季合併財報 附註十四",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
+    "date": "2026-03-31",
+    "quote": "茂達電子 24.01%"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "8261",
+   "label": "國巨集團持股 29.93%",
+   "type": "持股",
+   "level": "filing",
+   "evidence": {
+    "source": "國巨 2026 年第一季合併財報 附註十四",
+    "url": "https://yageogroup.com/content/Resource%20Library/Financial/2026Q1%E5%9C%8B%E5%B7%A8%E5%90%88%E4%BD%B5%E4%B8%AD%E6%96%87%E8%B2%A1%E5%A0%B1.pdf",
+    "date": "2026-03-31",
+    "quote": "富鼎先進 29.93%（多由國巨控制的公司持有）"
+   }
+  },
+  {
+   "a": "2375",
+   "b": "6271",
+   "label": "凱美持股 6.7%",
+   "type": "持股",
+   "level": "media",
+   "evidence": {
+    "source": "時報資訊 凱美法說會報導",
+    "url": "https://wantrich.chinatimes.com/news/20250827900633-420101",
+    "date": "2025-08-27",
+    "quote": "凱美為國巨關聯公司…凱美持股6.7％（報導內容，非公司公告）"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "2317",
+   "label": "合資成立國創半導體",
+   "type": "合作夥伴",
+   "level": "filing",
+   "evidence": {
+    "source": "鴻海 倫敦證交所公告",
+    "url": "https://www.lse.co.uk/rns/HHPD/to-form-a-semiconductor-joint-venture-xsemi-25qt725oln5b92x.html",
+    "date": "2021-05-05",
+    "quote": "announced to enter into a joint venture agreement to form XSemi Corporation（目前持股比例未揭露）"
+   }
+  },
+  {
+   "a": "2327",
+   "b": "AAPL",
+   "label": "列名蘋果供應商名單（2023 財年）",
+   "type": "客戶",
+   "level": "site",
+   "evidence": {
+    "source": "蘋果 2023 財年供應商名單",
+    "url": "https://s203.q4cdn.com/367071867/files/doc_downloads/2024/04/Apple-Supplier-List.pdf",
+    "date": "2024-04",
+    "quote": "Yageo Corporation Fujian, Guangdong, Jiangsu, Shanghai China mainland"
+   },
+   "cust": "AAPL"
+  },
+  {
+   "a": "KEMET",
+   "b": "ARW",
+   "label": "KEMET 主要經銷商（2020 年資料）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "KEMET 2020 年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000887730/000088773020000032/fy2020q4form10-k.htm",
+    "date": "2020",
+    "quote": "TTI, Inc., Arrow Electronics, Inc., Satori Electric Co., Ltd., and Avnet, Inc."
+   },
+   "cust": "ARW"
+  },
+  {
+   "a": "KEMET",
+   "b": "AVT",
+   "label": "KEMET 主要經銷商（2020 年資料）",
+   "type": "客戶",
+   "level": "filing",
+   "evidence": {
+    "source": "KEMET 2020 年報（10-K，美國證管會）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000887730/000088773020000032/fy2020q4form10-k.htm",
+    "date": "2020",
+    "quote": "TTI, Inc., Arrow Electronics, Inc., Satori Electric Co., Ltd., and Avnet, Inc."
+   },
+   "cust": "AVT"
   }
  ],
  "notes": {
   "2330": "台積電年報僅揭露「甲客戶 19%、乙客戶 17%」（2025 年），未具名；主要供應商亦以代號表示。官方申報可佐證者多為持股關係，客戶與供應商關係以公司新聞稿或交易公告佐證。",
-  "NVDA": "美國 10-K 直接揭露主要供應商名稱，台美跨市場關聯多可由官方申報佐證。"
+  "NVDA": "美國 10-K 直接揭露主要供應商名稱，台美跨市場關聯多可由官方申報佐證。",
+  "2327": "國巨 2025 年報揭露最近二年度無占進貨或銷貨 10% 以上的單一供應商或客戶，因此未具名。客戶名稱只能從蘋果供應商名單與子公司 KEMET 過去的美國證管會年報等文件得知。"
  }
 }
