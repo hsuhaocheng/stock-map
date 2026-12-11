@@ -140,7 +140,8 @@ def ndc():
         z = zipfile.ZipFile(io.BytesIO(raw))
         names = z.namelist()
         print("ndc zip files", names, file=sys.stderr)
-        name = next((n for n in names if n.lower().endswith(".csv")), None)
+        data = [n for n in names if n.lower().endswith(".csv") and not n.startswith(("schema", "manifest"))]
+        name = next((n for n in data if "燈號" in n), data[0] if data else None)
         if not name:
             return None
         raw, best = z.read(name), (best[0], "CSV")
