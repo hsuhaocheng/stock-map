@@ -245,6 +245,73 @@ def heat(days, mavg):
     return out, basis, n
 
 
+REV_URLS = [("twse", "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"),
+            ("tpex", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O")]
+REVH = HIST.parent / "rev"
+
+
+def rcol(row, *subs):
+    """Value of the first column whose name contains one of subs (tried in order)."""
+    for sub in subs:
+        for k, v in row.items():
+            if sub in k and v not in (None, ""):
+                return v
+    return ""
+
+
+def revenue():
+    """Latest monthly revenue for every listed TW company (official monthly filing), saved per month to history,
+    and a fundamental heat: average of the market-wide ranks of this month's and year-to-date revenue growth."""
+    rows = {}
+    for mk, url in REV_URLS:
+        data = getj(url) or []
+        if data:
+            print("rev keys", mk, len(data), list(data[0].keys())[:14], file=sys.stderr)
+        for r in data:
+            c = str(rcol(r, "公司代號", "SecuritiesCompanyCode")).strip()
+            if not STOCK.match(c):
+                continue
+            ymv = str(rcol(r, "資料年月", "DataYearMonth", "YearMonth")).strip()
+            rev = num(rcol(r, "營業收入-當月營收", "當月營收", "MonthlyRevenue", "Revenue"))
+            yoy = num(r.get(pick(r, "營業收入-去年同月增減(%)", "去年同月增減(%)", "YoY") or "", ""))
+            ytd = num(r.get(pick(r, "累計營業收入-前期比較增減(%)", "前期比較增減(%)", "Accumulated") or "", ""))
+            if rev is None or not ymv:
+                continue
+            ym_ = f"{int(ymv[:-2]) + 1911}{ymv[-2:]}" if len(ymv) in (5, 6) and int(ymv[:-2]) < 1000 else ymv
+            rows[c] = {"ym": ym_, "rev": rev, "yoy": yoy, "ytd": ytd}
+    if not rows:
+        return None
+    REVH.mkdir(parents=True, exist_ok=True)
+    by_month = {}
+    for c, r in rows.items():
+        by_month.setdefault(r["ym"], {})[c] = [r["rev"], r["yoy"], r["ytd"]]
+    for ymv, d in by_month.items():
+        f = REVH / f"{ymv}.json"
+        old = json.loads(f.read_text()) if f.exists() else {}
+        old.update(d)
+        f.write_text(json.dumps(old, ensure_ascii=False, separators=(",", ":")))
+    # growth is noisy at extremes; clip before ranking so one-off jumps don't dominate
+    clip = lambda v: None if v is None else max(-80.0, min(200.0, v))
+    r1 = pct_rank({c: clip(r["yoy"]) for c, r in rows.items()})
+    r2 = pct_rank({c: clip(r["ytd"]) for c, r in rows.items()})
+    hist = {}
+    for f in sorted(REVH.glob("*.json"))[-13:]:  # last 13 months, for a small trend line
+        d = json.loads(f.read_text())
+        for c, v in d.items():
+            hist.setdefault(c, []).append(round(v[0] / 1e5, 1))  # 億元
+    out = {}
+    for c, r in rows.items():
+        vs = [x[c] for x in (r1, r2) if c in x]
+        if not vs:
+            continue
+        out[c] = {"h": round(sum(vs) / len(vs)), "ym": r["ym"], "rev": round(r["rev"] / 1e5, 1),
+                  "yoy": r["yoy"], "ytd": r["ytd"]}
+        if len(hist.get(c, [])) > 1:
+            out[c]["trend"] = hist[c]
+    print("revenue heat", len(out), {c: out.get(c) for c in ("2330", "2327", "2454")}, file=sys.stderr)
+    return out
+
+
 def market_temp(days, snap, mavg, stocks):
     """Our own transparent market temperature (0-100) from public components: breadth (share of stocks above
     their average), turnover vs its recent average, and margin balance change. Labelled as ours."""
@@ -294,7 +361,9 @@ def main():
         "temp": market_temp(days, snap, mavg, stocks) or prev.get("temp"),
         "taiex": snap.get("taiex") or prev.get("taiex"),
         "stocks": stocks or prev.get("stocks", {}),
-        "note": "熱度只描述近期股價走勢、成交熱絡程度與偏離均價的程度，在全市場中的排名（0 到 100），不是買賣建議。",
+        "rev": revenue() or prev.get("rev", {}),
+        "rev_note": "營收熱度：最新月營收年增率與今年累計年增率，在全部上市櫃公司中的排名（0 到 100）。",
+        "note": "股價熱度只描述近期股價走勢、成交熱絡程度與偏離均價的程度，在全市場中的排名（0 到 100），不是買賣建議。",
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     print("market.json", out["date"], "stocks", len(out["stocks"]), "ndc", (out["ndc"] or {}).get("light"), "temp", out["temp"], file=sys.stderr)
