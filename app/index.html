@@ -54,12 +54,21 @@ button,input{font:inherit;color:inherit}
 .stat span{font-size:15px;color:var(--soft);line-height:1.35;display:block;margin-top:4px}
 .tabs-m{display:none}
 .pick{background:var(--card);border-radius:20px;padding:14px 16px;margin:0 0 14px}
-.pk{display:inline-flex;align-items:center;border:1.5px solid var(--rule);border-radius:999px;overflow:hidden}
+.pgrid{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);margin:6px 0 4px}
+.pbox{display:flex;flex-direction:column;gap:8px;min-width:0;position:relative;z-index:1}
+.ph{font-size:15px;color:var(--soft);letter-spacing:.08em;display:flex;align-items:center;gap:8px;min-height:24px}
+.pk{display:flex;width:100%;align-items:center;border:1.5px solid var(--rule);border-radius:999px;background:var(--card);overflow:hidden}
 .pk.on{background:var(--ink);border-color:var(--ink);color:#f2f2f2}
-.pkb,.pkx{border:0;background:transparent;color:inherit;font-size:19px;min-height:48px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-.pkb{padding:4px 6px 4px 14px;font-weight:700}.pkx{padding:4px 14px 4px 8px;font-size:22px;opacity:.7}
-.pk .ck{width:16px;display:inline-block;text-align:center}
-.pk.on .dot.tw{background:#f2f2f2}
+.pkb,.pkx{border:0;background:transparent;color:inherit;font-size:19px;min-height:48px;cursor:pointer;display:inline-flex;align-items:center}
+.pkb{flex:1;min-width:0;padding:4px 4px 4px 16px;font-weight:700;text-align:left}
+.pkb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkx{padding:4px 14px 4px 6px;font-size:22px;opacity:.7;flex:none}
+.plines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.pl{fill:none;stroke:var(--ink);stroke-width:2.2}.pl.eq{stroke-dasharray:7 5}.pl.pt{stroke:var(--soft);stroke-dasharray:1.5 5;stroke-linecap:round;stroke-width:2.6}.pl.off{opacity:.25}
+.ah{fill:var(--ink)}.ah.off{opacity:.25}
+.plegend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15px;color:var(--soft);margin-top:8px}
+.plegend svg{margin-left:6px}
+@media(max-width:600px){.pgrid{grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr)}.pkb,.pkx{font-size:17px;min-height:46px}.pkb{padding-left:12px}.pkx{padding-right:10px}}
 .link{border:0;background:none;padding:6px 4px;min-height:44px;font-size:17px;text-decoration:underline;cursor:pointer;color:var(--soft)}
 .seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;margin:6px 0 14px;flex-wrap:wrap;gap:4px}
 .seg button{min-height:46px;padding:6px 20px;border:0;border-radius:999px;background:transparent;font-weight:700;cursor:pointer;font-size:18px;color:var(--soft)}
@@ -387,12 +396,38 @@ function mapInfo(){
     <div class="row"><a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">原始文件</a><button class="btn" data-go="${esc(o)}">切換至${esc(short(c))}</button></div>
   </article>`}).join(''):'<p class="muted">尚無可佐證的關聯。</p>'}</div>`;
 }
-function pickRow(){
-  return `<div class="pick"><div class="lab">顯示哪幾檔（點選切換，× 移出自選）</div><div class="chips">
-    ${watch.map(id=>`<span class="pk${shown.has(id)?' on':''}"><button class="pkb" data-pick="${esc(id)}" aria-pressed="${shown.has(id)}"><span class="ck" aria-hidden="true">${shown.has(id)?'✓':''}</span><span class="dot ${byId[id].market}"></span>${esc(short(byId[id]))}</button><button class="pkx" data-unwatch="${esc(id)}" aria-label="把${esc(short(byId[id]))}移出自選股">×</button></span>`).join('')}
-    <button class="btn" id="addWatch" type="button">＋ 加入自選</button></div>
-    ${watch.length>1?`<div class="row"><button class="link" data-all="1">全部顯示</button><button class="link" data-all="0">全部隱藏</button></div>`:''}</div>`;
+// Watchlist panel: 台股 box | gutter | 美股 box. Relations among watchlist stocks are drawn in the gutter:
+// solid arrow = supply chain (points downstream), dashed arrow = equity (parent to holding), dotted = partnership.
+function flow(l){ // [from,to,style]
+  if(l.type==='客戶'){const c=l.cust,o=c===l.a?l.b:l.a;return[o,c,'sup']}
+  if(l.type==='設備供應')return[l.a,l.b,'sup'];
+  if(l.type==='持股'||l.type==='子公司')return[l.a,l.b,'eq'];
+  return[l.a,l.b,'pt'];
 }
+function pickChip(id){return `<span class="pk${shown.has(id)?' on':''}" data-chip="${esc(id)}"><button class="pkb" data-pick="${esc(id)}" aria-pressed="${shown.has(id)}"><span class="nm">${esc(short(byId[id]))}</span></button><button class="pkx" data-unwatch="${esc(id)}" aria-label="把${esc(short(byId[id]))}移出自選股">×</button></span>`}
+function pickRow(){
+  const box=m=>{const L=watch.filter(id=>byId[id].market===m);return `<div class="pbox ${m}"><div class="ph"><span class="dot ${m}"></span>${MK[m]}</div>${L.length?L.map(pickChip).join(''):'<span class="muted">—</span>'}</div>`};
+  const leg=(cls,arrow)=>`<svg width="40" height="12" aria-hidden="true"><line x1="2" y1="6" x2="${arrow?30:38}" y2="6" class="pl ${cls}"/>${arrow?'<path d="M30 1 L38 6 L30 11 Z" class="ah"/>':''}</svg>`;
+  return `<div class="pick"><div class="lab">顯示哪幾檔（點選切換，× 移出自選）</div>
+    <div class="pgrid" id="pgrid">${box('tw')}<div class="pgut" aria-hidden="true"></div>${box('us')}<svg class="plines" id="plines" aria-hidden="true"></svg></div>
+    <div class="plegend">${leg('sup',1)}供應鏈${leg('eq',1)}持股${leg('pt',0)}合作</div>
+    <div class="row"><button class="btn" id="addWatch" type="button">＋ 加入自選</button>${watch.length>1?`<button class="link" data-all="1">全部顯示</button><button class="link" data-all="0">全部隱藏</button>`:''}</div></div>`;
+}
+function drawPickLines(){
+  const g=$('pgrid'),sv=$('plines');if(!g||!sv)return;
+  const G0=g.getBoundingClientRect(),gut=g.querySelector('.pgut').getBoundingClientRect(),gw=gut.width||48,set=new Set(watch);
+  const at=id=>{const el=g.querySelector(`[data-chip="${id}"]`);if(!el)return null;const r=el.getBoundingClientRect(),tw=byId[id].market==='tw';
+    return{x:(tw?r.right:r.left)-G0.left,y:r.top+r.height/2-G0.top,tw}};
+  let h='';const seen=new Set();
+  for(const l of G.links){if(!set.has(l.a)||!set.has(l.b))continue;const[f,t,st]=flow(l),k=[f,t].sort().join();if(seen.has(k))continue;seen.add(k);
+    const A=at(f),B=at(t);if(!A||!B)continue;
+    const dx=A.tw===B.tw?(A.tw?1:-1)*gw*0.9:(A.tw?1:-1)*gw*0.5, dx2=A.tw===B.tw?dx:-dx;
+    const end=B.tw?3:-3,off=st==='pt'?0:end; // stop just short of the chip so the arrowhead shows
+    const on=shown.has(f)&&shown.has(t);
+    h+=`<path d="M${A.x} ${A.y} C${A.x+dx} ${A.y} ${B.x+off+dx2} ${B.y} ${B.x+off} ${B.y}" class="pl ${st}${on?'':' off'}"${st==='pt'?'':` marker-end="url(#ah-${on?'on':'off'})"`}/>`}
+  sv.innerHTML=`<defs><marker id="ah-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="ah"/></marker><marker id="ah-off" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="ah off"/></marker></defs>${h}`;
+}
+addEventListener('resize',()=>{if(tab==='map'&&mapMode==='mine')drawPickLines()});
 function mapPanel(){
   if(!figEl)buildFig();
   if(use3D&&!FG){try{init3D()}catch(e){use3D=false;FG=null;if(ro)ro.unobserve(figEl);buildFig()}}
@@ -407,6 +442,7 @@ function mapPanel(){
   <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>
   <div id="mapinfo"></div>`;
   $('figslot').replaceWith(figEl);
+  if(mapMode==='mine'){drawPickLines();requestAnimationFrame(drawPickLines);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawPickLines)}
   if(FG&&FG.resumeAnimation)FG.resumeAnimation();
   mapInfo();refreshNet();
 }
