@@ -536,7 +536,7 @@ function nodeVal3D(n,V){return NB&&n.id===cur?7:(V.base.has(n.id)?4:1)+n.deg*0.5
 let haloV=null;
 function halos3D(){
   const lay=figEl.querySelector('#halo');if(!lay)return;
-  if(!heatOn){if(lay.childElementCount)lay.innerHTML='';return}
+  if(!heatOn){if(lay.childElementCount)lay.innerHTML='';lay._k='';return}
   const cam=FG.camera&&FG.camera();if(!cam||!cam.position)return;const H=figEl.clientHeight,W=figEl.clientWidth,f=(H/2)/Math.tan((cam.fov||40)*Math.PI/360);
   if(lay._k!==netKey){lay._k=netKey;lay.innerHTML=netNodes.map(n=>`<i data-h="${esc(n.id)}"></i>`).join('');haloV=visible()}
   for(const el of lay.children){
@@ -551,7 +551,7 @@ function halos3D(){
     el.style.transform=`translate(${(p.x-sz/2).toFixed(1)}px,${(p.y-sz/2).toFixed(1)}px)`;
   }
 }
-function loop(){raf=0;if(!FG||!figEl.isConnected||tab!=='map')return;labels3D();halos3D();raf=requestAnimationFrame(loop)}
+function loop(){raf=0;if(!FG||!figEl.isConnected||tab!=='map')return;try{labels3D()}catch(e){}try{halos3D()}catch(e){}raf=requestAnimationFrame(loop)}
 
 /* flat fallback */
 let layoutKey='',P={},view={W:0,H:0};
