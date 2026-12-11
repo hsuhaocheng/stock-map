@@ -149,6 +149,7 @@ body.gated .app{visibility:hidden}
 .figbar button{min-height:44px;padding:4px 16px;border-radius:999px;border:0;background:var(--ink);color:#f2f2f2;font-size:16px;font-weight:700;cursor:pointer}
 .env{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:1;pointer-events:none;max-width:60%}
 .env:empty{display:none}
+@media (max-width:600px){.env{left:8px;top:8px;gap:4px;max-width:58%}.ev1{font-size:13px;padding:4px 9px;gap:5px}.ev1 small{display:none}.ev1 i{width:11px;height:11px}}
 .ev1{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;background:rgba(227,227,227,.92);border-radius:999px;padding:5px 12px;font-size:15px;line-height:1.3}
 .ev1 i{width:13px;height:13px;border-radius:50%;flex:none}.ev1 b{font-weight:900}.ev1 small{color:var(--soft);font-size:12px;margin-left:2px}
 .figbar #heatBtn{background:var(--panel);color:var(--ink);border:1.5px solid var(--ink)}
@@ -592,7 +593,7 @@ function mapPanel(){
       <button data-mm="all" aria-pressed="${mapMode==='all'}">全部公司</button><button data-mm="mine" aria-pressed="${mapMode==='mine'}">自選股</button></div>
   ${mapMode==='mine'?pickRow():''}
   <div id="figslot"></div>
-  ${heatOn&&MKT?`<div class="legend"><span>冷<span class="hbar"></span>熱</span><span><span class="dot" style="background:${NOHEAT}"></span> 無資料（美股、未上市）</span>${lg}</div>
+  ${heatOn&&MKT?`<div class="legend"><span>冷<span class="hbar"></span>熱</span><span><span class="dot" style="background:${NOHEAT}"></span> 暫無資料（美股、未上市；上櫃股資料累積中）</span>${lg}</div>
   <p class="muted">熱度：近期股價走勢、成交熱絡程度、股價高於均價的程度，在全部台股中的排名（0 到 100），依${esc(MKT.basis||'')}計算。只描述現況，不是買賣建議。</p>`
   :`<div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span><span class="dot other"></span> 海外／未上市</span><span>★ 自選股</span>${lg}</div>
   <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>`}
