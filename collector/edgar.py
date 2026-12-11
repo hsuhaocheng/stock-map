@@ -100,6 +100,8 @@ TW = [
 CUST = re.compile(r"accounted for[^.;]{0,80}?\d+(\.\d+)?\s?%\s+of\s+(our\s+|the\s+company'?s\s+)?(total\s+|net\s+|consolidated\s+)?(revenue|sales|net sales)|\bcustomers?\b|sales to\b|revenue from\b", re.I)
 SUPP = re.compile(r"foundr|contract manufactur|manufactur|\bsuppl|assembl|packag|\btest(ing)?\b|\bvendor|\bsource[ds]?\b|\bODMs?\b|\bfabricat|\bproduce", re.I)
 COMP = re.compile(r"\bcompet", re.I)
+STRONG_CUST = re.compile(r"\bsales to\b|revenue from sales to|significant customers|largest customers|customers? (include|included|such as)|licensed customers|\bdirect customers?\b", re.I)
+PART = re.compile(r"collaborat|partnership|joint venture|strategic (alliance|agreement)", re.I)
 
 
 def throttle():
@@ -163,7 +165,11 @@ def scan_mentions(t, tw):
             s = sentence(t, m.start(), m.end())
             if COMP.search(s):
                 continue
-            if CUST.search(s) and not re.search(r"supplier|foundr|contract manufactur", s, re.I):
+            if STRONG_CUST.search(s):
+                kind = "cust"
+            elif PART.search(s):
+                kind = "part"
+            elif CUST.search(s) and not re.search(r"supplier|foundr|contract manufactur", s, re.I):
                 kind = "cust"
             elif SUPP.search(s):
                 kind = "supp"
@@ -182,6 +188,8 @@ def scan_mentions(t, tw):
 def label_of(kind, q):
     if kind == "cust":
         return "客戶"
+    if kind == "part":
+        return "合作夥伴"
     if re.search(r"foundr|wafer", q, re.I):
         return "晶圓代工"
     if re.search(r"assembl|packag|test", q, re.I) and not re.search(r"contract manufactur|ODM", q, re.I):
@@ -340,6 +348,11 @@ def main():
         t2cik.setdefault(t, r["cik_str"])
         names.setdefault(t, r["title"])
     flt = public_float(cik2t)
+    rank = {r["ticker"].upper(): i for i, r in enumerate(rows)}
+    for t in list(flt):  # a few filers report float in the wrong unit; the SEC list is roughly largest first
+        est = 4.5e12 / (rank.get(t, 9999) + 1) ** 0.85
+        flt[t] = min(flt[t], 2 * est)
+    print("largest by float:", " ".join(sorted(flt, key=lambda t: -flt[t])[:40]))
     rev = revenue(cik2t)
 
     # Taiwan names, checked against the official listing
@@ -385,7 +398,7 @@ def main():
             ent["none"] = True
             cache[str(cik)] = ent
             continue
-        if ent.get("acc") == f["acc"] and ent.get("v") == 1:
+        if ent.get("acc") == f["acc"] and ent.get("v") == 2:
             cache[str(cik)] = ent
             continue
         nd = f["acc"].replace("-", "")
@@ -401,7 +414,7 @@ def main():
             cache[str(cik)] = ent
             continue
         docs += 1
-        ent.update({"acc": f["acc"], "form": f["form"], "date": f["date"], "url": url, "ex": ex, "subs": subs, "hits": hits, "v": 1})
+        ent.update({"acc": f["acc"], "form": f["form"], "date": f["date"], "url": url, "ex": ex, "subs": subs, "hits": hits, "v": 2})
         ent.pop("none", None)
         cache[str(cik)] = ent
     CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")))
@@ -416,12 +429,13 @@ def main():
         for h in e.get("hits", []):
             if h["code"] not in {c for c, _, _ in tw}:
                 continue
-            a, b = (t, h["code"]) if h["kind"] == "supp" else (h["code"], t)
-            links.append({"a": a, "b": b, "type": "客戶", "label": label_of(h["kind"], h["quote"]), "quote": h["quote"],
+            a, b = (t, h["code"]) if h["kind"] != "cust" else (h["code"], t)
+            links.append({"a": a, "b": b, "type": "合作夥伴" if h["kind"] == "part" else "客戶", "label": label_of(h["kind"], h["quote"]), "quote": h["quote"],
                           "url": e["url"], "date": e["date"], "form": e["form"], "us": t})
     read = sum(1 for e in cache.values() if "acc" in e)
     out = {"float": {t: round(v) for t, v in flt.items()}, "rev": rev, "subs": subs, "links": links,
            "names": {t: names[t] for t in set(subs) | {l["us"] for l in links} | set(rev) if t in names},
+           "tw_names": {c: n for c, n, _ in tw},
            "coverage": {"universe": len(order), "read": read},
            "note": "美國證管會 EDGAR 公開資料（年報、財報 XBRL）。"}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))

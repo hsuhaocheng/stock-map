@@ -61,10 +61,14 @@ if US:
             have.add(t)
         tw = b if a == t else a
         if tw not in have:
-            continue
+            twn = US.get("tw_names", {}).get(tw)
+            if not twn:
+                continue
+            G["companies"].append({"id": tw, "code": tw, "name": twn, "aliases": [twn], "what": "", "market": "tw", "auto": True})
+            have.add(tw)
         un = next((c["name"] for c in G["companies"] if c["id"] == t), t)
         form = "年報（10-K）" if l.get("form") == "10-K" else "年報（20-F）"
-        G["links"].append({"a": a, "b": b, "label": l["label"], "type": "客戶", "level": "filing", "auto": True, "cust": a,
+        G["links"].append({"a": a, "b": b, "label": l["label"], "type": l.get("type", "客戶"), "level": "filing", "auto": True, "cust": a,
                            "evidence": {"source": f"{un} {form}，美國證管會", "url": l["url"], "date": l["date"], "quote": l["quote"]}})
         linked.add(frozenset((a, b)))
         added += 1

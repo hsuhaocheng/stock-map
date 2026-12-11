@@ -741,7 +741,7 @@ function legendHTML(){
   const lg=use3D
     ?Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="${WID[k]*2}" stroke-linecap="round"/></svg>${v}</span>`).join('')
     :Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="${DASH[k]}" stroke-linecap="round"/></svg>${v}</span>`).join('');
-  return `${heatOn&&MKT?`<div class="legend"><span>光暈 冷<span class="hbar"></span>熱</span><span>沒有光暈：暫無資料（美股、未上市）</span>${lg}</div>
+  return `${heatOn&&MKT?`<div class="legend"><span>光暈 冷<span class="hbar"></span>熱</span><span>沒有光暈：暫無資料（未上市，或美股看交易熱度時）</span>${lg}</div>
   <p class="muted">${heatKind==='trade'?`光暈代表交易熱度：股價高於均價的程度、近期走勢、成交量比平常多少，在全部台股中的排名（0 到 100），依${esc(MKT.basis||'')}計算。`:'光暈代表營收熱度：營收比去年成長多少的排名（0 到 100）。台股看最新月營收和今年累計，在全部上市櫃公司中比；美股看最新一季和近四季，在向美國證管會申報的公司中比。'}只描述現況，不是買賣建議。</p>`
   :`<div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span><span class="dot other"></span> 海外／未上市</span><span>★ 自選股</span>${lg}</div>
   <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>`}`;
