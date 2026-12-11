@@ -2,7 +2,8 @@
 
 Sources (data.gov.tw, resolved through the platform's own dataset API, OGDL-Taiwan-1.0):
   22811  上市公司董監事持股餘額明細資料 (TWSE)
-  104212 公發公司董監事持股餘額明細資料 (public companies, includes OTC)
+  22812  上櫃公司董監事持股餘額明細資料 (TPEx)
+  104212 公發公司董監事持股餘額明細資料 (other public companies)
 A pair is kept only when both companies are on the map. A company that sits on a board through its
 representative (法人董事) is matched by its name; a person is matched by full name, which can be a namesake,
 so the card says "同名" rather than claiming it is the same person.
@@ -18,7 +19,7 @@ R = Path(__file__).resolve().parent.parent
 OUT = R / "data" / "directors.json"
 UA = "stock-map/0.1 (personal, non-commercial)"
 TW = timezone(timedelta(hours=8))
-DATASETS = ("22811", "104212")
+DATASETS = ("22811", "22812", "104212")
 
 
 def get(url, timeout=120):
