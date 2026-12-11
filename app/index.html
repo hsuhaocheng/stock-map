@@ -156,8 +156,9 @@ body.gated .app{visibility:hidden}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .mgrid>*{background:var(--panel);border-radius:18px;padding:12px 14px;margin:0}
 .mfig{margin:12px 0 4px}.mfig figcaption{font-size:16px;margin-bottom:4px}.mfig figcaption b{font-weight:900}.mfig figcaption small{color:var(--soft);margin-left:6px;font-size:13px}
+.clock circle.twe{fill:#2b2b2b;stroke:#fff;stroke-width:1.5}.clock circle.use{fill:#8f8f8f;stroke:#fff;stroke-width:1.5}.clock text.lbl{font-size:13px;font-weight:700}.clock text.twt{fill:#2b2b2b}.clock text.ust{fill:#7a7a7a}
 .clock line.tw{stroke:#2b2b2b;stroke-width:2}.clock line.tw.old{stroke-opacity:.25}.clock circle.twd{fill:#2b2b2b}.clock circle.twd.old{fill-opacity:.25}
-.clock line.us{stroke:#9a9a9a;stroke-width:1.6}.clock line.us.old{stroke-opacity:.5}.clock circle.usd{fill:#9a9a9a}
+.clock line.us{stroke:#8f8f8f;stroke-width:1.8}.clock line.us.old{stroke-opacity:.5}.clock circle.usd{fill:#8f8f8f}
 .flow{width:100%;height:auto;display:block;background:#e6e6e6;border-radius:14px}.flow .ax{stroke:#c4c4c4;stroke-width:1}.flow .ax0{stroke:var(--line,#ddd);stroke-width:1}.flow .fl{font-size:12px;font-weight:600}.flow .flv{font-weight:400}.flow .sm{font-size:10px;fill:var(--muted,#777)}
 .clock{width:100%;max-width:240px;display:block;margin:0 auto;background:#e6e6e6;border-radius:14px}
 .clock text{font-size:12px;fill:#6b6b6b}.clock .sm{font-size:11px}.clock .ax{stroke:#c4c4c4;stroke-width:1}
@@ -363,7 +364,7 @@ function cycleClock(){
   const scale=P=>({mx:Math.max(.2,...P.map(p=>Math.abs(p.lvl-100))),md:Math.max(.03,...P.map(p=>Math.abs(p.d)))});
   const xy=(p,k)=>[c+(p.lvl-100)/k.mx*R,c-p.d/k.md*R];
   const stage=p=>p.lvl>=100?(p.d>=0?'擴張':'趨緩'):(p.d>=0?'復甦':'衰退');
-  const last=pts[pts.length-1],light=N.history?.find(h=>h[0]===last.m)?.[2]||N.key,t=MKT.temp,k=scale(pts);
+  const last=pts[pts.length-1],k=scale(pts);
   const trim=(a,b,r)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);return L>r+2?[b[0]-dx/L*r,b[1]-dy/L*r]:b};
   const f=v=>v.toFixed(1),mlab=m=>`${m.slice(2,4)}/${+m.slice(5)}`;
   const path=(P,k,cls,from,endR)=>{let o='';const Q=P.map(p=>xy(p,k));
@@ -371,25 +372,24 @@ function cycleClock(){
       o+=`<line x1="${f(Q[i-1][0])}" y1="${f(Q[i-1][1])}" x2="${f(e[0])}" y2="${f(e[1])}" class="${cls}${old?' old':''}"${i===Q.length-1?` marker-end="url(#ar${cls})"`:''}/>`}
     Q.slice(Math.max(0,from),-1).forEach((q,i)=>{const j=i+Math.max(0,from);o+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="2.6" class="${cls}d${j<=Q.length-7?' old':''}"/>`});
     return{o,Q}};
-  const tw=path(pts,k,'tw',1,11),Q=tw.Q,lq=Q[Q.length-1];
-  const labs=[0,Q.length-7].filter(i=>i>=0&&i<Q.length-1).map(i=>`<text x="${f(Q[i][0]+5)}" y="${f(Q[i][1]-6)}" class="sm">${mlab(pts[i].m)}</text>`).join('');
+  // both lines drawn the same way: trail, end dot, short label placed past the end in the direction of travel
+  const endMark=(Q,cls,txt)=>{const e=Q[Q.length-1],p=Q[Q.length-2]||[e[0]-1,e[1]],dx=e[0]-p[0],dy=e[1]-p[1],L=Math.hypot(dx,dy)||1;
+    const lx=Math.max(14,Math.min(S-14,e[0]+dx/L*15)),ly=Math.max(14,Math.min(S-8,e[1]+dy/L*15+4));
+    return `<circle cx="${f(e[0])}" cy="${f(e[1])}" r="5" class="${cls}e"/><text x="${f(lx)}" y="${f(ly)}" text-anchor="middle" class="lbl ${cls}t">${txt}</text>`};
+  const tw=path(pts,k,'tw',1,7),Q=tw.Q;
+  const labs=[0,Q.length-7].filter(i=>i>=0&&i<Q.length-2).map(i=>`<text x="${f(Q[i][0])}" y="${f(Q[i][1]-7)}" text-anchor="middle" class="sm">${mlab(pts[i].m)}</text>`).join('');
   let us='';
-  if(usPts.length>=3){const ku=scale(usPts),u=path(usPts,ku,'us',usPts.length-6,7),uq=u.Q[u.Q.length-1];
-    us=`${u.o}<circle cx="${f(uq[0])}" cy="${f(uq[1])}" r="5.5" class="us"/><text x="${f(uq[0]+8)}" y="${f(uq[1]+4)}" class="sm">美</text>`}
-  const glow=t?`<circle cx="${f(lq[0])}" cy="${f(lq[1])}" r="${14+t.score/7}" fill="url(#cg)"/>`:'';
-  const [r,g,b]=t?heatRGB(t.score):[200,200,200];
+  if(usPts.length>=3){const ku=scale(usPts),u=path(usPts,ku,'us',usPts.length-6,7);us=u.o+endMark(u.Q,'us','美')}
   return `<figure class="mfig"><figcaption>景氣時鐘 <b>${stage(last)}</b><small>${ym2(last.m)}</small></figcaption>
   <svg viewBox="0 0 ${S} ${S}" class="clock" role="img" aria-label="景氣循環位置：${stage(last)}，過去一年的走法">
-   <defs><radialGradient id="cg"><stop offset="0" stop-color="rgb(${r},${g},${b})" stop-opacity=".85"/><stop offset="1" stop-color="rgb(${r},${g},${b})" stop-opacity="0"/></radialGradient>
-    <marker id="artw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2b2b2b"/></marker>
-    <marker id="arus" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9a9a9a"/></marker></defs>
+   <defs><marker id="artw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2b2b2b"/></marker>
+    <marker id="arus" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8f8f8f"/></marker></defs>
    <line x1="${c}" y1="8" x2="${c}" y2="${S-8}" class="ax"/><line x1="8" y1="${c}" x2="${S-8}" y2="${c}" class="ax"/>
    <text x="${S-10}" y="22" text-anchor="end">擴張</text><text x="${S-10}" y="${S-12}" text-anchor="end">趨緩</text>
    <text x="10" y="${S-12}">衰退</text><text x="10" y="22">復甦</text>
-   ${us}${tw.o}${labs}
-   ${glow}<circle cx="${f(lq[0])}" cy="${f(lq[1])}" r="8" fill="${LIGHT[light]||'#888'}" stroke="#fff" stroke-width="2"/>
+   ${us}${tw.o}${labs}${endMark(Q,'tw','台')}
   </svg>
-  <p class="mcap">線是台灣過去一年的走法（國發會領先指標），顏色越深越近期，箭頭是最新一個月的方向；點的顏色是景氣燈號，外圈越暖代表股市越熱。${us?'灰線是美國最近半年（OECD 領先指標），兩條線各用自己的比例畫，看階段和方向就好。':''}</p></figure>`;
+  <p class="mcap">黑線是台灣過去一年（國發會領先指標），越深越近期；灰線是美國最近半年（OECD 領先指標）。箭頭是最新一個月往哪走。兩條線各用自己的比例畫，看階段和方向就好。</p></figure>`;
 }
 function flowChart(){
   const F=MAC&&MAC.flow;if(!F||!F.months||F.months.length<3)return quad();
