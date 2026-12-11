@@ -31,7 +31,7 @@ DAYS = 30
 TOPICS = {
     "半導體": {"kw": r"semiconductor|integrated circuit|\bchips?\b|wafer|lithograph|\bGPUs?\b|advanced computing|artificial intelligence|\bAI\b|半導體|晶片|積體電路|晶圓|人工智慧",
              "tw": ["半導體業"], "sic": [[3674, 3674]], "us": ["NVDA", "AMD", "AVGO", "MRVL", "QCOM", "LRCX", "INTC", "MU", "AMAT", "KLAC", "TSM", "ASML", "ARM"]},
-    "電子與電腦": {"kw": r"electronic|computer|server|data cent(er|re)|printed circuit|telecommunication|smartphone|電子|伺服器|資料中心|電腦|通訊|手機",
+    "電子與電腦": {"kw": r"electronic|computer|server|data cent(er|re)|printed circuit|telecommunication|smartphone|電子|伺服器|資料中心|電腦|通訊設備|電信|手機",
               "tw": ["電子零組件業", "電腦及週邊設備業", "通信網路業", "光電業", "其他電子業", "電子通路業", "資訊服務業"],
               "sic": [[3570, 3579], [3661, 3669], [3670, 3673], [3675, 3679], [7370, 7379]], "us": ["AAPL", "DELL", "HPQ", "SMCI", "MSFT", "GOOGL", "AMZN"]},
     "加密資產": {"kw": r"crypto|digital asset|stablecoin|bitcoin|blockchain|虛擬資產|加密|穩定幣|區塊鏈",
@@ -48,8 +48,9 @@ TOPICS = {
            "tw": ["航運業"], "sic": [[4400, 4499]], "us": []},
 }
 # Direction words. Easing words are checked first, so "removal from the Entity List" reads as support.
-EASE = re.compile(r"\bremov(al|e|ing)\b|exclusion|exempt|relief|suspend|suspension|rescind|lift(ing)?\b|delay of|解除|豁免|放寬|暫停課徵|排除|免徵|延後", re.I)
-PRESS = re.compile(r"export control|export administration regulations|tighten|crack ?down|counterintelligence|entity list|收緊|緊縮|嚴管|反情報|restrict|prohibit|\bban\b|sanction|tariff|section 232|section 301|duty|duties|antidumping|anti-dumping|"
+EASE = re.compile(r"removal of .{0,60}from|removed from|exclusions?\b|exemptions?\b|tariff relief|preferential tariff|suspen(d|sion of) (the )?(tariff|duties|duty)|"
+                  r"lift(s|ed|ing)? (the )?(restriction|sanction|tariff)|rescission of|解除|豁免|放寬|暫停課徵|免徵|延後課徵", re.I)
+PRESS = re.compile(r"export control|export administration regulations|remote access|license requirement|tighten|crack ?down|counterintelligence|entity list|收緊|緊縮|嚴管|反情報|restrict|prohibit|\bban\b|sanction|tariff|section 232|section 301|duty|duties|antidumping|anti-dumping|"
                    r"countervailing|investigation|penalt|outbound investment|管制|限制|禁止|制裁|加徵|課徵|反傾銷|平衡稅|調查|罰鍰|處罰|裁罰|關稅", re.I)
 HELP = re.compile(r"\bgrants?\b|award|incentive|subsid|tax credit|funding opportunit|loan guarantee|補助|獎勵|優惠|抵減|減免|補貼|投資抵減|推動|扶植|發展條例|創新條例", re.I)
 
@@ -85,8 +86,8 @@ def topics_of(text):
     return [k for k, t in TOPICS.items() if re.search(t["kw"], text, re.I)]
 
 
-def direction(text):
-    if EASE.search(text):
+def direction(text, head=None):
+    if EASE.search(head if head is not None else text):
         return 1
     if PRESS.search(text):
         return -1
@@ -95,11 +96,11 @@ def direction(text):
     return 0
 
 
-def item(src, date, title, url, who, kind, text, weight, extra=None):
+def item(src, date, title, url, who, kind, text, weight, extra=None, head=None):
     tp = topics_of(text)
     if not tp:
         return None
-    it = {"src": src, "date": date, "title": title[:160], "url": url, "who": who, "kind": kind, "dir": direction(text), "topics": tp, "w": weight,
+    it = {"src": src, "date": date, "title": title[:160], "url": url, "who": who, "kind": kind, "dir": direction(text, head), "topics": tp, "w": weight,
           "what": what_of(text)}
     if extra:
         it.update(extra)
@@ -110,6 +111,8 @@ def item(src, date, title, url, who, kind, text, weight, extra=None):
 FR = "https://www.federalregister.gov/api/v1"
 FR_AGENCIES = ["industry and security", "trade representative", "international trade administration", "standards and technology",
                "securities and exchange", "investment security"]
+OTHER_LAND = re.compile(r"Brazil|India|Vietnam|Mexico|Canada|Korea|Japan|Indonesia|Thailand|Malaysia|Turkey|T[üu]rkiye|Nicaragua|European Union|Argentina|"
+                        r"South Africa|Oman|Philippines|Cambodia|Russia|Germany|Italy|Spain|France|Netherlands|Ukraine|Egypt|Pakistan", re.I)
 FR_KIND = {"Rule": ("規則", 2), "Proposed Rule": ("草案", 1), "Notice": ("公告", 1), "Presidential Document": ("總統文件", 2)}
 
 
@@ -135,13 +138,17 @@ def fr_docs():
         # Antidumping and countervailing notices name one product and one country: keep only those about Taiwan.
         if re.search(r"antidumping|anti-dumping|countervailing", title, re.I) and "taiwan" not in title.lower():
             continue
-        if re.search(r"foreign-trade zone|\bFTZ\b|sunshine act|privacy act|information collection|paperwork reduction|meeting", title, re.I):
+        if re.search(r"foreign-trade zone|\bFTZ\b|sunshine act|privacy act|information collection|paperwork reduction|meeting|binational panel", title, re.I):
             continue  # routine administrative notices
+        if OTHER_LAND.search(title) and not re.search(r"taiwan|china|chinese", title, re.I):
+            continue  # a trade action about another country only
         kind, w = FR_KIND.get(d.get("type"), ("公告", 1))
         ags = d.get("agencies") or []
         who = next((FR_WHO[a["slug"]] for a in ags if a.get("slug") in FR_WHO), None) or ("美國總統" if d.get("type") == "Presidential Document" else
                "、".join(a.get("name", "") for a in ags if a.get("name"))[:80])
-        it = item("fr", d.get("publication_date", ""), title, d.get("html_url", ""), who, kind, text, w)
+        it = item("fr", d.get("publication_date", ""), title, d.get("html_url", ""), who, kind, text, w, head=f"{title} {d.get('action') or ''}")
+        if it and any(a.get("slug") == "securities-and-exchange-commission" for a in ags) and it["topics"] != ["加密資產"]:
+            it = None if "加密資產" not in it["topics"] else {**it, "topics": ["加密資產"]}  # SEC: only crypto rules matter here
         if it:
             items.append(it)
     return items
@@ -212,9 +219,11 @@ def gazette():
             continue
         title = re.sub(r"\s+", "", g("Title"))
         text = f"{title} {g('Keyword')} {g('Explain')[:300]}"
-        d = g("Date_Published").replace("/", "-")[:10]
+        d = g("Date_Published")
+        m = re.search(r"(\d{2,3})\D+(\d{1,2})\D+(\d{1,2})", d)
+        d = f"{int(m.group(1)) + 1911}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m and int(m.group(1)) < 1000 else d.replace("/", "-")[:10]
         url = g("PreviewStageURL") or (f"https://gazette.nat.gov.tw/egFront/detail.do?metaid={g('MetaId')}" if g("MetaId") else "")
-        it = item("tw_gazette", d, title, url, gov, g("Doc_Style_SName") or "公報", text, 1)
+        it = item("tw_gazette", d, title, url, gov.split(";")[0].split("、")[0], g("Doc_Style_SName") or "公報", text, 1, head=title)
         if it:
             items.append(it)
     return items
@@ -229,6 +238,9 @@ def ly_bills():
     url = f"https://www.ly.gov.tw/WebAPI/LegislativeBill.aspx?from={roc(NOW - timedelta(days=DAYS))}&to={roc(NOW)}&mode=json"
     raw = get(url, 90).decode("utf-8-sig", "replace")
     data = json.loads(raw)
+    if not data:  # try the XML form of the same API before giving up
+        x = get(url.replace("mode=json", "mode=xml"), 90).decode("utf-8-sig", "replace")
+        print("ly xml", len(x), x[:300], file=sys.stderr)
     rows = data if isinstance(data, list) else next((v for v in data.values() if isinstance(v, list)), [])
     if not rows:
         print("ly raw", raw[:400], file=sys.stderr)
@@ -274,7 +286,7 @@ def main():
     have = {key(x) for x in hist}
     hist += [x for x in fresh if key(x) not in have]
     cut = (NOW - timedelta(days=DAYS)).strftime("%Y-%m-%d")
-    hist = sorted([x for x in hist if x.get("date", "") >= cut], key=lambda x: x["date"], reverse=True)
+    hist = sorted([x for x in hist if re.match(r"\d{4}-\d\d-\d\d", x.get("date", "")) and x["date"] >= cut], key=lambda x: x["date"], reverse=True)
     HF.write_text(json.dumps(hist, ensure_ascii=False, separators=(",", ":")))
 
     score = {}
