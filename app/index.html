@@ -781,6 +781,9 @@ function factRows(c){
   if(c.market==='tw'&&r?.y3?.length>1)rows.push(`近 ${r.y3.length} 月營收年增：${r.y3.map(([m,v])=>`${+String(m).slice(4)} 月 <b>${sgn(v)}</b>`).join('・')}`);
   const v=c.market==='tw'&&MKT?.val?.[c.code];
   if(v){const p=[];if(v[0])p.push(`本益比 <b>${v[0]}</b>`);if(v[1])p.push(`淨值比 <b>${v[1]}</b>`);if(v[2])p.push(`殖利率 <b>${v[2]}%</b>`);if(p.length)rows.push(`${p.join('・')}<small>（${md(MKT.val_date)}）</small>`)}
+  const ins=c.market==='tw'&&MKT?.inst?.[c.code];
+  if(ins){const z=x=>x==null?'':`<b>${x>0?'+':x<0?'−':''}${Math.abs(x).toLocaleString('en-US')}</b> 張`,p=[['外資',ins[0]],['投信',ins[1]],['自營商',ins[2]]].filter(([,x])=>x!=null).map(([k,x])=>`${k} ${z(x)}`);
+    if(p.length)rows.push(`三大法人買賣超：${p.join('・')}<small>（${md(MKT.inst_date)}）</small>`)}
   const n=c.market==='tw'&&NOTICE[c.code];
   if(n?.call)rows.push(n.call[1]?`法說會 <b>${md(n.call[1])}</b><small>（${md(n.call[0])} 公告）</small>`:`法說會公告 <b>${md(n.call[0])}</b>`);
   if(n?.m)rows.push(`<span class="one">重大訊息 ${md(n.m[0])}：${esc(n.m[1])}</span>`);

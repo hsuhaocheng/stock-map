@@ -451,6 +451,35 @@ def valuation():
     return out or None
 
 
+def institutional():
+    """Net buying by foreign investors, investment trusts and dealers for each OTC stock (data.gov.tw 11856, TPEx).
+    The listed market's per-stock table is not among the government open datasets, so listed stocks have none."""
+    rows = gov_csv("11856")
+    if rows:
+        print("inst keys", list(rows[0].keys()), "sample", list(rows[0].values())[:12], file=sys.stderr)
+    out, date = {}, ""
+    for r in rows:
+        c = str(rcol(r, "代號")).strip().strip('="')
+        if not STOCK.match(c):
+            continue
+        d = str(rcol(r, "日期", "資料日期") or "").strip()
+        if d and not date:
+            m = re.match(r"(\d{2,4})\D?(\d{1,2})\D?(\d{1,2})", d)
+            if m:
+                y = int(m[1]) + (1911 if int(m[1]) < 1000 else 0)
+                date = f"{y}-{int(m[2]):02d}-{int(m[3]):02d}"
+        f = num(rcol(r, "外資及陸資(不含外資自營商)-買賣超", "外資及陸資-買賣超", "外資及陸資買賣超", "外資-買賣超", "外資買賣超"))
+        t = num(rcol(r, "投信-買賣超", "投信買賣超"))
+        dl = num(rcol(r, "自營商-買賣超", "自營商買賣超", "自營商合計-買賣超"))
+        tot = num(rcol(r, "三大法人買賣超", "合計"))
+        if f is None and t is None:
+            continue
+        k = lambda x: None if x is None else round(x / 1000)  # shares → 張
+        out[c] = [k(f), k(t), k(dl), k(tot)]
+    print("inst", len(out), date, {c: out.get(c) for c in ("6488", "5347", "3105")}, file=sys.stderr)
+    return (out, date) if out else (None, None)
+
+
 def main():
     snap = snapshot()
     mavg = monthly_avg()
@@ -469,6 +498,11 @@ def main():
     stocks, basis, n = heat(days, mavg)
     LAST = HIST.parent / "market_last.json"  # previous output, kept in the history branch
     prev = json.loads(LAST.read_text()) if LAST.exists() else {}
+    try:
+        inst, inst_date = institutional()
+    except Exception as e:
+        print("FAIL inst", str(e)[:120], file=sys.stderr)
+        inst, inst_date = None, None
     out = {
         "generated": datetime.now(TW).isoformat(timespec="seconds"),
         "date": snap["date"] or prev.get("date"),
@@ -481,6 +515,8 @@ def main():
         "rev": revenue() or prev.get("rev", {}),
         "val": valuation() or prev.get("val"),
         "val_date": datetime.now(TW).strftime("%Y-%m-%d"),
+        "inst": inst or prev.get("inst"),
+        "inst_date": (inst_date or snap.get("date") or datetime.now(TW).strftime("%Y-%m-%d")) if inst else prev.get("inst_date"),
         "rev_note": "營收熱度：最新月營收年增率與今年累計年增率，在全部上市櫃公司中的排名（0 到 100）。",
         "note": "股價熱度只描述近期股價走勢、成交熱絡程度與偏離均價的程度，在全市場中的排名（0 到 100），不是買賣建議。",
     }
