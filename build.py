@@ -40,6 +40,8 @@ if rel.exists():
     print("auto links", added, "companies", len(G["companies"]))
 mk = R / "data/market.json"  # market heat + environment (collector/market.py); optional
 data["market"] = json.loads(mk.read_text()) if mk.exists() else None
+mc = R / "data/macro.json"  # big-picture indicators (collector/macro.py); optional
+data["macro"] = json.loads(mc.read_text()) if mc.exists() else None
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 # Optional account sync: the Firebase web config (public by design; Firestore rules protect the data) comes
 # from the FIREBASE_CONFIG repository variable or data/firebase.json. Without it, sign-in stays hidden.

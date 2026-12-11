@@ -176,7 +176,16 @@ def ndc():
     m, s = hist[-1]
     zh, en = light_of(s)
     print("ndc latest", m, s, zh, file=sys.stderr)
+    lk = next((k for k in keys if "領先指標不含趨勢" in k), None)  # trend-adjusted leading index (100 = long-term trend)
+    lead = []
+    if lk:
+        for r in rows:
+            v = num(r.get(lk)); d = str(r.get(dk) or "").strip()
+            if v is not None and d:
+                lead.append([d[:7].replace("/", "-"), round(v, 2)])
+        lead.sort()
     return {"month": m, "score": s, "light": zh, "key": en, "history": [[h[0], h[1], light_of(h[1])[1]] for h in hist[-24:]],
+            "lead": lead[-24:],
             "source": "國家發展委員會 景氣指標及燈號（政府資料開放平臺 6099）"}
 
 
@@ -273,8 +282,8 @@ def revenue():
                 continue
             ymv = str(rcol(r, "資料年月", "DataYearMonth", "YearMonth")).strip()
             rev = num(rcol(r, "營業收入-當月營收", "當月營收", "MonthlyRevenue", "Revenue"))
-            yoy = num(r.get(pick(r, "營業收入-去年同月增減(%)", "去年同月增減(%)", "YoY") or "", ""))
-            ytd = num(r.get(pick(r, "累計營業收入-前期比較增減(%)", "前期比較增減(%)", "Accumulated") or "", ""))
+            yoy = num(rcol(r, "營業收入-去年同月增減(%)", "去年同月增減(%)", "YoY"))
+            ytd = num(rcol(r, "累計營業收入-前期比較增減(%)", "前期比較增減(%)", "Accumulated"))
             if rev is None or not ymv:
                 continue
             ym_ = f"{int(ymv[:-2]) + 1911}{ymv[-2:]}" if len(ymv) in (5, 6) and int(ymv[:-2]) < 1000 else ymv
