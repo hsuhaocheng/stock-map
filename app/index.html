@@ -352,7 +352,11 @@ const POL_SINCE=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
 function topicsOf(id){const c=byId[id];if(!POL||!c)return[];const ind=c.market==='tw'?revOf(id)?.i:null,sic=c.market==='us'?US?.sic?.[c.code]:null;
   return Object.entries(POL.topics).filter(([k,t])=>(ind&&t.tw.includes(ind))||(c.market==='us'&&(t.us.includes(c.code)||(sic&&inR(sic,t.sic))))).map(([k])=>k)}
 const newsPol=id=>N.items.filter(i=>i.pol&&i.companies.includes(id)&&i.time.slice(0,10)>=POL_SINCE);
-function polOf(id){const tp=topicsOf(id),np=newsPol(id);if(!tp.length&&!np.length)return null;let v=0;tp.forEach(t=>v+=POL.score?.[t]?.s||0);np.forEach(i=>v+=i.pol*.5);return Math.round(v*10)/10}
+function polOf(id){const tp=topicsOf(id),np=newsPol(id),c=byId[id],cs=c?.market==='us'?POL.co_score?.[c.code]:null;if(!tp.length&&!np.length&&!cs)return null;let v=cs?.s||0;tp.forEach(t=>v+=POL.score?.[t]?.s||0);np.forEach(i=>v+=i.pol*.5);return Math.round(v*10)/10}
+const CG_SRC={congress:1,hearing:1};
+function polLine(x,c){const named=c.market==='us'&&x.cos?.includes(c.code);
+  if(CG_SRC[x.src])return`國會${esc(x.kind)} ${md(x.date)}：${named?'點名本公司':esc(x.what!=='其他'?x.what:(x.topics[0]||'')+'相關')}${x.side?'・'+esc(x.side):x.src==='hearing'?'（'+esc(x.who)+'）':''}`;
+  return`政策 ${md(x.date)}：${esc(x.who)}・${esc(x.what)}（${esc(x.kind)}）`}
 const polWord=v=>v==null?'無資料':v>=1?'偏扶持':v<=-1?'偏施壓':'中性';
 const POLRGB={up:[136,184,228],down:[240,166,118],mid:[196,196,196]};
 const polRGB=v=>v>=1?POLRGB.up:v<=-1?POLRGB.down:POLRGB.mid;
@@ -762,11 +766,11 @@ function alertsOf(id){
 }
 function policyRows(c){
   if(!POL)return'';const tp=topicsOf(c.id),rows=[],np=newsPol(c.id);
-  const its=(POL.items||[]).filter(x=>x.dir&&x.topics.some(t=>tp.includes(t)));
-  const best=[...its.map(x=>({d:x.date,x})),...np.map(i=>({d:i.time.slice(0,10),n:i}))].sort((a,b)=>b.d.localeCompare(a.d))[0];
+  const its=(POL.items||[]).filter(x=>(x.dir&&x.topics.some(t=>tp.includes(t)))||(c.market==='us'&&x.cos?.includes(c.code)));
+  const best=[...its.map(x=>({d:(x.cos?.includes(c.code)?'9':'')+x.date,x})),...np.map(i=>({d:i.time.slice(0,10),n:i}))].sort((a,b)=>b.d.localeCompare(a.d))[0];
   if(heatKind==='pol'){const v=polOf(c.id);if(v!=null){const up=its.filter(x=>x.dir>0).length+np.filter(i=>i.pol>0).length,dn=its.filter(x=>x.dir<0).length+np.filter(i=>i.pol<0).length;
     rows.push(`<i style="background:${polCol(v)}"></i>政治力 <b>${polWord(v)}</b><small>（近 30 天 扶持 ${up} 則・施壓 ${dn} 則${tp.length?'，'+esc(tp.join('、')):''}）</small>`)}}
-  if(best){const d=best.x?`<i class="pdot ${best.x.dir>0?'up':'down'}"></i>政策 ${md(best.d)}：${esc(best.x.who)}・${esc(best.x.what)}（${esc(best.x.kind)}）`:`<i class="pdot ${best.n.pol>0?'up':'down'}"></i>新聞 ${md(best.d)}：${esc(best.n.title)}`;
+  if(best){const d=best.x?`<i class="pdot ${best.x.dir>0?'up':best.x.dir<0?'down':'mid'}"></i>${polLine(best.x,c)}`:`<i class="pdot ${best.n.pol>0?'up':'down'}"></i>新聞 ${md(best.d)}：${esc(best.n.title)}`;
     const u=best.x?best.x.url:best.n.url;rows.push(`<span class="one">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${d}</a>`:d}</span>`)}
   const lb=heatKind==='pol'&&c.market==='us'&&POL.lobby?.[c.code];
   if(lb&&lb.issues?.length)rows.push(`<span class="one">${lb.url?`<a href="${esc(lb.url)}" target="_blank" rel="noopener">`:''}遊說 ${esc(String(lb.year||''))} ${esc(String(lb.period||''))}：${esc(lb.issues.join('、'))}${lb.bills?.length?'；法案 '+esc(lb.bills.join('、')):''}${lb.url?'</a>':''}<small>（${md(lb.posted)} 申報）</small></span>`);
@@ -886,7 +890,7 @@ function legendHTML(){
     ?Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="${WID[k]*2}" stroke-linecap="round"/></svg>${v}</span>`).join('')
     :Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="${DASH[k]}" stroke-linecap="round"/></svg>${v}</span>`).join('');
   if(heatOn&&heatKind==='pol'&&POL)return `<div class="legend"><span><i class="pdot up"></i>扶持</span><span><i class="pdot down"></i>施壓</span><span><i class="pdot mid"></i>中性</span><span>沒有光暈：查不到對應產業</span>${lg}</div>
-  <p class="muted">光暈代表近 ${POL.days} 天官方動作對這家公司所屬產業是扶持還是施壓：美國聯邦公報（出口管制、關稅、晶片補助等）、行政院公報、立法院法律提案，加上點名這家公司且提到政府動作的新聞。正面、負面由簡單字詞規則判斷，不確定的算中性；顏色越濃代表次數越多。只記錄官方紀錄，不評論政黨，也不是買賣建議。美股遊說資料取自 LDA.gov（${esc(POL.lobby_checked||'')} 讀取），美國參議院公共紀錄辦公室無法擔保下載後的資料或據此所做的分析。</p>`;
+  <p class="muted">光暈代表近 ${POL.days} 天官方動作對這家公司所屬產業是扶持還是施壓：美國聯邦公報（出口管制、關稅、晶片補助等）、美國國會法案與聽證會（congress.gov，附提案議員政黨、是否兩黨都有人連署）、行政院公報、立法院法律提案，加上點名這家公司且提到政府動作的新聞。正面、負面由簡單字詞規則判斷，不確定的算中性；顏色越濃代表次數越多。只記錄官方紀錄，不評論政黨，也不是買賣建議。美股遊說資料取自 LDA.gov（${esc(POL.lobby_checked||'')} 讀取），美國參議院公共紀錄辦公室無法擔保下載後的資料或據此所做的分析。</p>`;
   return `${heatOn&&MKT?`<div class="legend"><span>光暈 冷<span class="hbar"></span>熱</span><span>沒有光暈：暫無資料（未上市，或美股看交易熱度時）</span>${lg}</div>
   <p class="muted">${heatKind==='trade'?`光暈代表交易熱度：股價高於均價的程度、近期走勢、成交量比平常多少，在全部台股中的排名（0 到 100），依${esc(MKT.basis||'')}計算。`:'光暈代表營收熱度：營收比去年成長多少的排名（0 到 100）。台股看最新月營收和今年累計，在全部上市櫃公司中比；美股看最新一季和近四季，在向美國證管會申報的公司中比。'}只描述現況，不是買賣建議。</p>`
   :`<div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span><span class="dot other"></span> 海外／未上市</span><span>★ 自選股</span>${lg}</div>

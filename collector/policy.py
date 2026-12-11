@@ -14,7 +14,7 @@ Each item is labelled support (+1), pressure (-1) or neutral (0) by simple word 
 industries it names. Unclear items stay neutral. This is a description of official activity, not a judgement
 of any party and not investment advice. Writes data/policy.json; keeps history in history/policy/.
 """
-import json, re, sys, time, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+import json, os, re, sys, time, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -50,7 +50,7 @@ TOPICS = {
 # Direction words. Easing words are checked first, so "removal from the Entity List" reads as support.
 EASE = re.compile(r"removal of .{0,60}from|removed from|exclusions?\b|exemptions?\b|tariff relief|preferential tariff|suspen(d|sion of) (the )?(tariff|duties|duty)|"
                   r"lift(s|ed|ing)? (the )?(restriction|sanction|tariff)|rescission of|解除|豁免|放寬|暫停課徵|免徵|延後課徵", re.I)
-PRESS = re.compile(r"export control|export administration regulations|remote access|license requirement|tighten|crack ?down|counterintelligence|entity list|收緊|緊縮|嚴管|反情報|restrict|prohibit|\bban\b|sanction|tariff|section 232|section 301|duty|duties|antidumping|anti-dumping|"
+PRESS = re.compile(r"export control|smuggl|adversar|national security|loophole|export administration regulations|remote access|license requirement|tighten|crack ?down|counterintelligence|entity list|收緊|緊縮|嚴管|反情報|restrict|prohibit|\bban\b|sanction|tariff|section 232|section 301|duty|duties|antidumping|anti-dumping|"
                    r"countervailing|investigation|penalt|outbound investment|管制|限制|禁止|制裁|加徵|課徵|反傾銷|平衡稅|調查|罰鍰|處罰|裁罰|關稅", re.I)
 HELP = re.compile(r"\bgrants?\b|award|incentive|subsid|tax credit|funding opportunit|loan guarantee|補助|獎勵|優惠|抵減|減免|補貼|投資抵減|推動|扶植|發展條例|創新條例", re.I)
 
@@ -96,11 +96,21 @@ def direction(text, head=None):
     return 0
 
 
+GENERIC = {"advanced", "applied", "texas", "general", "american", "united", "international", "first", "national", "micro",
+           "analog", "western", "global", "digital", "motor", "energy", "power", "south", "north", "pacific", "atlantic",
+           "royal", "group", "taiwan", "china", "semiconductor", "electronic", "electric"}
+CO = []  # (ticker, compiled name pattern) for US companies on the map, filled in main()
+
+
+def co_of(text):
+    return [t for t, rx in CO if rx.search(text)]
+
+
 def item(src, date, title, url, who, kind, text, weight, extra=None, head=None):
-    tp = topics_of(text)
-    if not tp:
+    tp, cos = topics_of(text), co_of(text)
+    if not tp and not cos:
         return None
-    it = {"src": src, "date": date, "title": title[:160], "url": url, "who": who, "kind": kind, "dir": direction(text, head), "topics": tp, "w": weight,
+    it = {"src": src, "date": date, "title": title[:160], "url": url, "who": who, "kind": kind, "dir": direction(text, head), "topics": tp, "cos": cos, "w": weight,
           "what": what_of(text)}
     if extra:
         it.update(extra)
@@ -282,6 +292,102 @@ def ly_bills():
     return items
 
 
+# ---------- US Congress (congress.gov API; key kept in the repository secret CONGRESS_KEY, sent as a header, never printed) ----------
+CG = "https://api.congress.gov/v3"
+PARTY = {"R": "共和黨", "D": "民主黨", "I": "無黨籍", "ID": "無黨籍"}
+BILL_ZH = {"HR": "眾議院法案", "S": "參議院法案", "HRES": "眾議院決議案", "SRES": "參議院決議案", "HJRES": "眾議院聯合決議案",
+           "SJRES": "參議院聯合決議案", "HCONRES": "眾議院共同決議案", "SCONRES": "參議院共同決議案"}
+CG_CALLS = [0]
+COMMITTEE_ZH = [("Chinese Communist Party", "美中戰略競爭特別委員會"), ("Strategic Competition", "美中戰略競爭特別委員會"),
+                ("Energy and Commerce", "能源與商業委員會"), ("Commerce, Science", "商業科學運輸委員會"), ("Foreign Affairs", "外交委員會"),
+                ("Foreign Relations", "外交關係委員會"), ("Financial Services", "金融服務委員會"), ("Banking", "銀行委員會"),
+                ("Armed Services", "軍事委員會"), ("Homeland Security", "國土安全委員會"), ("Ways and Means", "籌款委員會"),
+                ("Finance", "財政委員會"), ("Judiciary", "司法委員會"), ("Intelligence", "情報委員會"), ("Appropriations", "撥款委員會"),
+                ("Science", "科學委員會"), ("Agriculture", "農業委員會"), ("Small Business", "小企業委員會"), ("Oversight", "監督委員會"),
+                ("Budget", "預算委員會"), ("Energy and Natural Resources", "能源與天然資源委員會"), ("Health, Education", "衛生教育勞工委員會")]
+
+
+def committee_zh(name):
+    house = "參議院" if "senate" in name.lower() else "眾議院" if "house" in name.lower() else ""
+    return next((house + zh for en, zh in COMMITTEE_ZH if en.lower() in name.lower()), "美國國會委員會")
+
+
+def cget(path, **q):
+    key = os.environ.get("CONGRESS_KEY", "").strip()
+    if not key:
+        raise RuntimeError("CONGRESS_KEY not set")
+    q["format"] = "json"
+    path = re.sub(r"^https://api\.congress\.gov/v3", "", path).split("?")[0]
+    req = urllib.request.Request(f"{CG}{path}?{urllib.parse.urlencode(q)}", headers={"User-Agent": UA, "X-Api-Key": key, "Accept": "application/json"})
+    CG_CALLS[0] += 1
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read())
+
+
+def congress_bills():
+    since = (NOW - timedelta(days=DAYS)).strftime("%Y-%m-%dT00:00:00Z")
+    cut = (NOW - timedelta(days=DAYS)).strftime("%Y-%m-%d")
+    bills, off = [], 0
+    while off < 1500:
+        b = cget("/bill", fromDateTime=since, sort="updateDate desc", limit=250, offset=off).get("bills") or []
+        bills += b
+        if len(b) < 250:
+            break
+        off += 250
+    items, looked = [], 0
+    for b in bills:
+        title = b.get("title") or ""
+        la = b.get("latestAction") or {}
+        date = (la.get("actionDate") or "")[:10]
+        if not date or date < cut or not (topics_of(title) or co_of(title)) or looked >= 120:
+            continue
+        looked += 1
+        c, t, n = b.get("congress"), (b.get("type") or "").lower(), b.get("number")
+        try:
+            det = cget(f"/bill/{c}/{t}/{n}").get("bill") or {}
+            sp = det.get("sponsors") or []
+            parties = {x.get("party") for x in sp}
+            if (det.get("cosponsors") or {}).get("count"):
+                parties |= {x.get("party") for x in cget(f"/bill/{c}/{t}/{n}/cosponsors", limit=250).get("cosponsors") or []}
+        except Exception as e:
+            print("congress bill detail failed:", str(e)[:80], file=sys.stderr)
+            continue
+        lead = PARTY.get(sp[0].get("party"), "") if sp else ""
+        both = {"R", "D"} <= parties
+        side = "兩黨都有議員支持" if both else (f"只有{lead}議員" if lead else "")
+        it = item("congress", date, title, det.get("legislationUrl") or "", f"{lead}議員提出" if lead else "美國國會",
+                  BILL_ZH.get(t.upper(), "法案"), f"{title} {la.get('text') or ''}", 0.5,
+                  {"party": lead, "both": both, "side": side}, head=title)
+        if it:
+            items.append(it)
+    print("congress bills updated", len(bills), "looked at", looked, "kept", len(items), file=sys.stderr)
+    return items
+
+
+def congress_hearings():
+    since = (NOW - timedelta(days=DAYS)).strftime("%Y-%m-%dT00:00:00Z")
+    ms = cget("/committee-meeting", fromDateTime=since, limit=250).get("committeeMeetings") or []
+    items, types = [], {}
+    for m in ms[:150]:
+        try:
+            d = cget(m.get("url") or "").get("committeeMeeting") or {}
+        except Exception as e:
+            print("congress meeting detail failed:", str(e)[:80], file=sys.stderr)
+            continue
+        types[d.get("type")] = types.get(d.get("type"), 0) + 1
+        if (d.get("type") or "").lower() != "hearing" or (d.get("meetingStatus") or "").lower() in ("canceled", "cancelled", "postponed"):
+            continue
+        title = re.sub(r"\s+", " ", d.get("title") or "").strip()
+        docs = [x.get("url") for x in (d.get("meetingDocuments") or []) + (d.get("videos") or []) if x.get("url")]
+        c0 = (d.get("committees") or [{}])[0]
+        com = committee_zh(f"{c0.get('chamber') or d.get('chamber') or ''} {c0.get('name') or ''}")
+        it = item("hearing", (d.get("date") or "")[:10], title, docs[0] if docs else "", com, "聽證會", title, 0.5, head=title)
+        if it:
+            items.append(it)
+    print("congress meetings", len(ms), "types", types, "hearings kept", len(items), file=sys.stderr)
+    return items
+
+
 def safe(f, *a):
     try:
         return f(*a)
@@ -294,13 +400,27 @@ def main():
     HIST.mkdir(parents=True, exist_ok=True)
     HF = HIST / "items.json"
     hist = json.loads(HF.read_text()) if HF.exists() else []
+    g = json.loads((R / "data/graph.json").read_text())
+    ix = R / "data/index.json"  # the search list has the SEC's English names (collector/listing.py runs first)
+    en = {r[0]: r[1] for r in json.loads(ix.read_text())["rows"] if r[2] == "us"} if ix.exists() else {}
+    names = {}
+    for c in g["companies"]:
+        if c.get("market") == "us" and c.get("code"):
+            n = en.get(c["code"]) or (c["name"] if c["name"].isascii() else None)
+            if n:
+                names[c["code"]] = re.sub(r"\b(Inc|Corp|Corporation|Co|Ltd|Plc|N\.?V|Holdings?|Technology|Technologies|Platforms)\b\.?,?", "", n).strip(" ,.")
+    for t, n in names.items():
+        first = n.split()[0]
+        w = first if len(first) >= 5 and first.lower() not in GENERIC and len(n.split()) > 1 else n
+        CO.append((t, re.compile(rf"\b{re.escape(w)}\b", re.I)))
     fresh = []
-    for f in (fr_docs, gazette, ly_bills):
+    for f in (fr_docs, gazette, ly_bills, congress_bills, congress_hearings):
         r = safe(f)
         if r is not None:
             fresh += r
-            if f is fr_docs:  # the Federal Register is read in full for the whole window each run, so its old copies are replaced
-                hist = [x for x in hist if x["src"] != "fr"]
+            if f in (fr_docs, congress_bills, congress_hearings):  # read in full for the whole window each run, so old copies are replaced
+                src = {fr_docs: "fr", congress_bills: "congress", congress_hearings: "hearing"}[f]
+                hist = [x for x in hist if x["src"] != src]
             print(f.__name__, "items", len(r), "dirs", {d: sum(1 for x in r if x["dir"] == d) for d in (1, 0, -1)}, file=sys.stderr)
             for x in r[:4]:
                 print("  ", x["date"], x["dir"], x["topics"], x["title"][:90], file=sys.stderr)
@@ -319,29 +439,27 @@ def main():
             if x["dir"]:
                 s["up" if x["dir"] > 0 else "down"] += 1
 
-    g = json.loads((R / "data/graph.json").read_text())
-    ix = R / "data/index.json"  # the search list has the SEC's English names (collector/listing.py runs first)
-    en = {r[0]: r[1] for r in json.loads(ix.read_text())["rows"] if r[2] == "us"} if ix.exists() else {}
-    names = {}
-    for c in g["companies"]:
-        if c.get("market") == "us" and c.get("code"):
-            n = en.get(c["code"]) or (c["name"] if c["name"].isascii() else None)
-            if n:
-                names[c["code"]] = re.sub(r"\b(Inc|Corp|Corporation|Co|Ltd|Plc|N\.?V|Holdings?)\b\.?,?", "", n).strip(" ,.")
+    co_score = {}
+    for x in hist:
+        for t in x.get("cos") or []:
+            s = co_score.setdefault(t, {"s": 0.0, "up": 0, "down": 0})
+            s["s"] = round(s["s"] + x["dir"] * x["w"], 1)
+            if x["dir"]:
+                s["up" if x["dir"] > 0 else "down"] += 1
     prev = json.loads(OUT.read_text()) if OUT.exists() else {}
     lob, base = safe(lda, sorted(names.items())) or (None, None)
     out = {"generated": NOW.isoformat(timespec="minutes"), "days": DAYS,
            "topics": {k: {"tw": t["tw"], "sic": t["sic"], "us": t["us"]} for k, t in TOPICS.items()},
-           "score": score, "items": hist[:300],
+           "score": score, "co_score": co_score, "items": hist[:300],
            "lobby": lob if lob else prev.get("lobby", {}), "lobby_checked": NOW.strftime("%Y-%m-%d") if lob else prev.get("lobby_checked"),
-           "note": "只整理官方紀錄：美國聯邦公報、國會遊說申報（LDA.gov）、行政院公報、立法院法律提案。正面、負面由簡單字詞規則判斷，"
+           "note": "只整理官方紀錄：美國聯邦公報、美國國會法案與聽證會（congress.gov）、國會遊說申報（LDA.gov）、行政院公報、立法院法律提案。正面、負面由簡單字詞規則判斷，"
                    "不確定的列為中性；不評論政黨，也不是買賣建議。"
                    "遊說資料取自 LDA.gov，美國參議院公共紀錄辦公室無法擔保下載後的資料或據此所做的分析。"}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
-    print("policy items", len(hist), "score", score, file=sys.stderr)
+    print("policy items", len(hist), "score", score, "company", co_score, "congress calls", CG_CALLS[0], file=sys.stderr)
     for x in hist:
         if x["dir"]:
-            print("  scored", x["date"], x["dir"], x["topics"], x["what"], x["who"][:20], x["title"][:100], file=sys.stderr)
+            print("  scored", x["src"], x["date"], x["dir"], x["topics"], x.get("cos"), x["what"], x["who"][:20], x.get("side", ""), x["title"][:100], file=sys.stderr)
     print("lobby", {t: (v["period"], v["issues"]) for t, v in (lob or {}).items()}, file=sys.stderr)
 
 

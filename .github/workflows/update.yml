@@ -46,9 +46,11 @@ jobs:
       - name: 重大訊息裡的交易對象（每天累積）
         continue-on-error: true
         run: python3 collector/material.py
-      - name: 政策與政治力（聯邦公報、遊說申報、行政院公報、立法院）
+      - name: 政策與政治力（聯邦公報、美國國會、遊說申報、行政院公報、立法院）
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 15
+        env:
+          CONGRESS_KEY: ${{ secrets.CONGRESS_KEY }}
         run: python3 collector/policy.py
       - name: 大環境指標（匯率、金價、美債、領先指標）
         continue-on-error: true
