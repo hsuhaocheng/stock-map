@@ -48,6 +48,12 @@ jobs:
         run: |
           python3 -m pip install --quiet openpyxl
           python3 collector/macro.py
+      - name: 美股年報與財報（美國證管會 EDGAR，每次慢慢補）
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          SEC_UA: ${{ secrets.SEC_UA || vars.SEC_UA }}
+        run: python3 collector/edgar.py
       - name: 保存每日行情歷史
         continue-on-error: true
         run: |

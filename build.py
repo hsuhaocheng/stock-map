@@ -38,6 +38,41 @@ if rel.exists():
         linked.add(frozenset((a, b)))
         added += 1
     print("auto links", added, "companies", len(G["companies"]))
+us = R / "data/us.json"  # SEC EDGAR: US quarterly revenue heat, subsidiaries, TW companies named in US annual reports
+US = json.loads(us.read_text()) if us.exists() else None
+data["us"] = None
+if US:
+    G = data["graph"]
+    have = {c["id"] for c in G["companies"]}
+    linked = {frozenset((l["a"], l["b"])) for l in G["links"]}
+    def clean(n):
+        n = re.sub(r"\s*/[A-Z]{2,3}/?$", "", n.strip())
+        n = n.title() if n.isupper() else n
+        return re.sub(r",?\s+(Inc\.?|Corp\.?|Corporation|Ltd\.?|Co\.?|Plc|N\.V\.|S\.A\.|Holdings?)$", "", n, flags=re.I)
+    added = 0
+    for l in US.get("links", []):
+        a, b = l["a"], l["b"]
+        if frozenset((a, b)) in linked:
+            continue
+        t = l["us"]
+        if t not in have:
+            nm = clean(US["names"].get(t, t))
+            G["companies"].append({"id": t, "code": t, "name": nm, "aliases": [nm, t], "what": "", "market": "us", "auto": True})
+            have.add(t)
+        tw = b if a == t else a
+        if tw not in have:
+            continue
+        un = next((c["name"] for c in G["companies"] if c["id"] == t), t)
+        form = "年報（10-K）" if l.get("form") == "10-K" else "年報（20-F）"
+        G["links"].append({"a": a, "b": b, "label": l["label"], "type": "客戶", "level": "filing", "auto": True, "cust": a,
+                           "evidence": {"source": f"{un} {form}，美國證管會", "url": l["url"], "date": l["date"], "quote": l["quote"]}})
+        linked.add(frozenset((a, b)))
+        added += 1
+    flt = US.get("float", {})
+    keep = {c["code"] for c in G["companies"] if c.get("market") == "us"} | set(sorted(flt, key=lambda t: -flt[t])[:800])
+    data["us"] = {"rev": {t: r for t, r in US.get("rev", {}).items() if t in keep},
+                  "subs": {t: s for t, s in US.get("subs", {}).items() if t in keep}, "note": US.get("note", "")}
+    print("us links", added, "rev", len(data["us"]["rev"]), "subs", len(data["us"]["subs"]), "coverage", US.get("coverage"))
 mk = R / "data/market.json"  # market heat + environment (collector/market.py); optional
 data["market"] = json.loads(mk.read_text()) if mk.exists() else None
 mc = R / "data/macro.json"  # big-picture indicators (collector/macro.py); optional
@@ -61,7 +96,14 @@ html = (R / "app/index.html").read_text().replace("/*DATA*/null", blob).replace(
 (R / "dist/index.html").write_text(html)
 idx = R / "data/index.json"
 if idx.exists():  # full-market search list, fetched by the page on first search
-    (R / "dist/index.json").write_text(idx.read_text())
+    ix = json.loads(idx.read_text())
+    rows = ix["rows"]
+    if US and US.get("float"):  # rank US stocks by public float reported to the SEC
+        for r in rows:
+            if r[2] == "us" and r[0] in US["float"]:
+                r[3] = US["float"][r[0]]
+        rows.sort(key=lambda r: -(r[3] or 0))
+    (R / "dist/index.json").write_text(json.dumps(ix, ensure_ascii=False, separators=(",", ":")))
 for f in (R / "app/pwa").iterdir():  # home-screen app files
     if f.name == "sw.js":
         (R / "dist/sw.js").write_text(f.read_text().replace("/*BUILD*/dev", time.strftime("%Y%m%d%H%M%S")))

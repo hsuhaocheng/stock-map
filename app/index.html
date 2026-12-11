@@ -323,7 +323,8 @@ const COL={tw:'#141414',us:'#c2410c',other:'#8a8a8a'},DIM='rgba(150,150,150,0.5)
 // Descriptive only. Taiwan ordinary shares have data (government open data); US and unlisted companies show grey.
 const MKT=D.market||null;let heatOn=!!store.get('heatOn',false);
 // Halo heat = revenue growth (fundamentals, monthly filings). Price heat is only a second check for "running ahead".
-const revOf=id=>{const c=byId[id];if(!MKT||!c||c.market!=='tw')return null;return MKT.rev?.[c.code]||null};
+const US=D.us||null;
+const revOf=id=>{const c=byId[id];if(!c)return null;if(c.market==='us')return US?.rev?.[c.code]||null;if(!MKT||c.market!=='tw')return null;return MKT.rev?.[c.code]||null};
 let heatKind=store.get('heatKind','rev')==='trade'?'trade':'rev';
 const revHeat=id=>{const r=revOf(id);return r?r.h:null};
 const heatOf=id=>heatKind==='trade'?priceHeat(id):revHeat(id);
@@ -650,10 +651,11 @@ function drawCP(){
   el.hidden=false;
   el.innerHTML=`<div class="cph"><span class="dot ${c.market}" style="margin-top:9px"></span><h3>${esc(c.name)}<small>${c.code?esc(c.code)+"・":""}${MK[c.market]}${c.stub?'・關聯資料尚未建立':''}</small></h3><button class="x" id="cpX" type="button" aria-label="關閉">×</button></div>
   <div class="cpb">${(()=>{const r=revOf(cur),h=r?r.h:null,ch=chainHeat(cur),ph=priceHeat(cur);if(h==null&&ph==null&&!ch)return'';
-    const ym=r?`${String(r.ym).slice(4)*1} 月`:'',yo=r&&r.yoy!=null?`年${r.yoy>=0?'增':'減'} ${Math.abs(r.yoy).toFixed(0)}%`:'';
-    return `${r?`<p class="heat">${ym}營收 <b>${r.rev.toLocaleString()} 億</b>${yo?'・'+yo:''}${spark(r.trend)}</p>`:''}
+    const ym=r?(r.q?`${r.q.slice(0,4)} 年第 ${r.q.slice(5)} 季`:`${String(r.ym).slice(4)*1} 月`):'',yo=r&&r.yoy!=null?`年${r.yoy>=0?'增':'減'} ${Math.abs(r.yoy).toFixed(0)}%`:'';
+    return `${r?`<p class="heat">${ym}營收 <b>${r.rev.toLocaleString()} 億${r.q?'美元':''}</b>${yo?'・'+yo:''}${spark(r.trend)}</p>`:''}
     <p class="heat">${h!=null?`<i style="background:${heatCol(h)}"></i>營收 <b>${h}</b>`:''}${ph!=null?`${h!=null?'・':''}<i style="background:${heatCol(ph)}"></i>交易 <b>${ph}</b>`:''}${ch?`・關聯公司 <b>${ch.h}</b>`:''}</p>
     ${h!=null&&ph!=null&&ph-h>=35?`<p class="heat">交易熱度明顯高於營收，股價可能跑在基本面前面</p>`:''}`})()}
+    ${(()=>{const sb=c.market==='us'&&US?.subs?.[c.code];if(!sb||!sb.n)return'';return `<p class="heat">年報列出子公司 <b>${sb.n}</b> 家${sb.ntw?`，台灣 ${sb.ntw} 家`:''}</p>`})()}
     <div class="row"><button class="btn${w?'':' solid'}" id="cpStar" type="button" aria-pressed="${w}">${w?'★ 已加入自選':'加入自選'}</button><button class="link" id="cpRel" type="button">關聯明細</button></div>
     ${CO_TYPES.some(t=>cnt[t])?`<div class="tyrow" role="group" aria-label="資訊類型">${CO_TYPES.filter(t=>cnt[t]).map(t=>`<button class="ty" data-cpt="${t}" aria-pressed="${cpType===t}">${TY[t]}<b>${cnt[t]}</b></button>`).join('')}</div>`:''}
     ${cpType?(L.length?L.slice(0,6).map(i=>`<a class="it" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}<span>${esc(srcById[i.source]?.short||'')}・${esc(fmt(i.time))}</span></a>`).join('')
@@ -740,7 +742,7 @@ function legendHTML(){
     ?Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="${WID[k]*2}" stroke-linecap="round"/></svg>${v}</span>`).join('')
     :Object.entries(LV).map(([k,v])=>`<span><svg width="44" height="10"><line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" stroke-width="3" stroke-dasharray="${DASH[k]}" stroke-linecap="round"/></svg>${v}</span>`).join('');
   return `${heatOn&&MKT?`<div class="legend"><span>光暈 冷<span class="hbar"></span>熱</span><span>沒有光暈：暫無資料（美股、未上市）</span>${lg}</div>
-  <p class="muted">${heatKind==='trade'?`光暈代表交易熱度：股價高於均價的程度、近期走勢、成交量比平常多少，在全部台股中的排名（0 到 100），依${esc(MKT.basis||'')}計算。`:'光暈代表營收熱度：最新月營收和今年累計營收比去年成長多少，在全部上市櫃公司中的排名（0 到 100）。'}只描述現況，不是買賣建議。</p>`
+  <p class="muted">${heatKind==='trade'?`光暈代表交易熱度：股價高於均價的程度、近期走勢、成交量比平常多少，在全部台股中的排名（0 到 100），依${esc(MKT.basis||'')}計算。`:'光暈代表營收熱度：營收比去年成長多少的排名（0 到 100）。台股看最新月營收和今年累計，在全部上市櫃公司中比；美股看最新一季和近四季，在向美國證管會申報的公司中比。'}只描述現況，不是買賣建議。</p>`
   :`<div class="legend"><span><span class="dot tw"></span> 台股</span><span><span class="dot us"></span> 美股</span><span><span class="dot other"></span> 海外／未上市</span><span>★ 自選股</span>${lg}</div>
   <p class="muted">${use3D?'線越粗，佐證等級越高。':'實線佐證等級最高，虛線次之，點線最低。'}</p>`}`;
 }
