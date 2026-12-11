@@ -117,7 +117,7 @@ body.gated .app{visibility:hidden}
 .seg button{min-height:46px;padding:6px 20px;border:0;border-radius:999px;background:transparent;font-weight:700;cursor:pointer;font-size:18px;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#f2f2f2}
 .fig{position:relative;height:clamp(400px,66vw,620px);border-radius:22px;background-color:var(--fig);background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);background-size:56px 56px;overflow:hidden;touch-action:none}
-.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #vp{transform-origin:0 0}
 @media(prefers-reduced-motion:no-preference){#vp{transition:transform .55s ease}.n,.e{transition:opacity .3s}}
 .n{cursor:pointer}.n text{fill:var(--lbl);paint-order:stroke;stroke:var(--fig);stroke-linejoin:round}
@@ -181,9 +181,9 @@ button.ev1{border:0;font:inherit;color:inherit;cursor:pointer}
 .figbar #heatBtn{background:var(--panel);color:var(--ink);border:1.5px solid var(--ink)}
 .figbar #heatBtn[aria-pressed=true]{background:linear-gradient(90deg,#96bae2,#a0d6c4,#f0dd96,#f4b694,#ec96a0);color:var(--ink);border-color:transparent}
 .halo{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}.halo i{position:absolute;left:0;top:0;border-radius:50%;will-change:transform}
-.spark{color:var(--ink);vertical-align:middle;margin-left:4px}
+.spark{color:var(--ink);vertical-align:middle;margin-left:4px;flex:none}.cp .heat .rvt{flex:1 1 180px;min-width:0}.cp .heat b{white-space:nowrap}
 .hbar{display:inline-block;width:120px;height:12px;border-radius:6px;background:linear-gradient(90deg,#96bae2,#a0d6c4,#f0dd96,#f4b694,#ec96a0);vertical-align:middle;margin:0 6px}
-.cp .heat{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);margin:2px 0 0}.cp .heat i{width:12px;height:12px;border-radius:50%}.cp .heat b{color:var(--ink)}
+.cp .heat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15px;color:var(--soft);margin:2px 0 0}.cp .heat i{width:12px;height:12px;border-radius:50%}.cp .heat b{color:var(--ink)}
 .fighint{position:absolute;left:14px;bottom:12px;right:14px;color:var(--soft);font-size:15px;pointer-events:none;text-shadow:0 0 4px var(--fig)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px;color:var(--soft);margin:12px 4px;align-items:center}
 .legend svg{vertical-align:middle;margin-right:6px}
@@ -394,17 +394,20 @@ function cycleClock(){
 function flowChart(){
   const F=MAC&&MAC.flow;if(!F||!F.months||F.months.length<3)return quad();
   const W=300,H=150,pl=8,pr=58,pt=10,pb=22,n=F.months.length,X=i=>pl+i*(W-pl-pr)/(n-1),Y=v=>pt+(100-v)*(H-pt-pb)/100;
+  const st=(F.stock||[]).slice(),nst=st.filter(v=>v!=null).length,useT=nst<3&&MKT&&MKT.temp;
+  if(useT){st.fill(null);st[n-1]=MKT.temp.score}
+  const FF={...F,stock:st};
   const S=[['stock','股','#e48f9c'],['bond','債','#7fa7d6'],['gold','金','#c9a43a']];
   const lastOf=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return[i,a[i]];return null};
   let lines='',ends=[];
-  S.forEach(([k,nm,col])=>{const a=F[k]||[];let seg=[],o='';
+  S.forEach(([k,nm,col])=>{const a=FF[k]||[];let seg=[],o='';
     a.forEach((v,i)=>{if(v==null){if(seg.length>1)o+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;seg=[];return}seg.push(`${X(i).toFixed(1)},${Y(v).toFixed(1)}`)});
     if(seg.length>1)o+=`<polyline points="${seg.join(' ')}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
     const e=lastOf(a);if(e){o+=`<circle cx="${X(e[0]).toFixed(1)}" cy="${Y(e[1]).toFixed(1)}" r="3.5" fill="${col}"/>`;ends.push({nm,col,v:e[1],y:Y(e[1])})}
     lines+=o});
   ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<13)ends[i].y=ends[i-1].y+13;
   const lab=ends.map(e=>`<text x="${W-pr+8}" y="${(e.y+4).toFixed(1)}" class="fl" fill="${e.col}">${e.nm} <tspan class="flv">${e.v}</tspan></text>`).join('');
-  const up=k=>{const e=lastOf(F[k]||[]);return e?e[1]>=50:null},s=up('stock'),b=up('bond'),g=up('gold');
+  const up=k=>{const e=lastOf(FF[k]||[]);return e?e[1]>=50:null},s=up('stock'),b=up('bond'),g=up('gold');
   let name='',mean='';
   if(s!=null&&b!=null&&g!=null){[name,mean]=({'111':['股債金齊漲','資金寬鬆，什麼都漲'],'101':['金股雙漲','資金充沛，或擔心通膨、貨幣貶值'],'110':['股債雙漲','利率往下，景氣還不錯'],'100':['股漲，債金跌','市場願意冒險'],
     '011':['股跌，債金漲','資金在避險'],'001':['股債雙跌，金漲','擔心通膨或利率上升'],'010':['股跌債漲','景氣轉弱，資金躲進債券'],'000':['股債金齊跌','利率上升，資金在收緊']})[`${+s}${+b}${+g}`]}
@@ -416,7 +419,7 @@ function flowChart(){
    ${lines}${lab}
    <text x="${pl}" y="${H-6}" class="sm">${ml(F.months[0])}</text><text x="${W-pr}" y="${H-6}" class="sm" text-anchor="end">${ml(F.months[n-1])}</text>
   </svg>
-  <p class="mcap">三條線是股、債、金各自在過去一年高低之間的位置，100 是一年最高，0 是最低，虛線以上算漲。股是全部上市股票的平均，債是美國十年期公債（殖利率越低，債券越漲），金是國際金價月均。${mean?`現在：${mean}。`:''}</p></figure>`;
+  <p class="mcap">三條線是股、債、金各自在過去一年高低之間的位置，100 是一年最高，0 是最低，虛線以上算漲。股是全部上市股票的平均，債是美國十年期公債（殖利率越低，債券越漲），金是國際金價月均。${useT?`證交所只提供最新一個月的股價，股的線要每月累積，現在先用台股溫度（${MKT.temp.score}）當作股的位置。`:''}${mean?`現在：${mean}。`:''}</p></figure>`;
 }
 function quad(){
   if(!MAC||!MKT||!MKT.temp)return'';const I=MAC.ind||{},g=I.gold,b=I.ust10;if(!g&&!b)return'';
@@ -695,8 +698,8 @@ function drawCP(){
   el.hidden=false;
   el.innerHTML=`<div class="cph"><span class="dot ${c.market}" style="margin-top:9px"></span><h3>${esc(c.name)}<small>${c.code?esc(c.code)+"・":""}${MK[c.market]}${c.stub?'・關聯資料尚未建立':''}</small></h3><button class="x" id="cpX" type="button" aria-label="關閉">×</button></div>
   <div class="cpb">${(()=>{const r=revOf(cur),h=r?r.h:null,ch=chainHeat(cur),ph=priceHeat(cur);if(h==null&&ph==null&&!ch)return'';
-    const ym=r?(r.q?`${r.q.slice(0,4)} 年第 ${r.q.slice(5)} 季`:`${String(r.ym).slice(4)*1} 月`):'',yo=r&&r.yoy!=null?`年${r.yoy>=0?'增':'減'} ${Math.abs(r.yoy).toFixed(0)}%`:'';
-    return `${r?`<p class="heat">${ym}營收 <b>${r.rev.toLocaleString()} 億${r.q?'美元':''}</b>${yo?'・'+yo:''}${spark(r.trend)}</p>`:''}
+    const ym=r?(r.q?`${r.q.slice(0,4)} 年 ${['1–3','4–6','7–9','10–12'][r.q.slice(5)-1]} 月`:`${String(r.ym).slice(4)*1} 月`):'',yo=r&&r.yoy!=null?`年${r.yoy>=0?'增':'減'} ${Math.abs(r.yoy).toFixed(0)}%`:'';
+    return `${r?`<p class="heat"><span class="rvt">${ym}營收 <b>${r.rev.toLocaleString()} 億${r.q?'美元':''}</b>${yo?'・'+yo:''}</span>${spark(r.trend,80,22)}</p>`:''}
     <p class="heat">${h!=null?`<i style="background:${heatCol(h)}"></i>營收 <b>${h}</b>`:''}${ph!=null?`${h!=null?'・':''}<i style="background:${heatCol(ph)}"></i>交易 <b>${ph}</b>`:''}${ch?`・關聯公司 <b>${ch.h}</b>`:''}</p>
     ${h!=null&&ph!=null&&ph-h>=35?`<p class="heat">交易熱度明顯高於營收，股價可能跑在基本面前面</p>`:''}`})()}
     ${(()=>{const sb=c.market==='us'&&US?.subs?.[c.code];if(!sb||!sb.n)return'';return `<p class="heat">年報列出子公司 <b>${sb.n}</b> 家${sb.ntw?`，台灣 ${sb.ntw} 家`:''}</p>`})()}

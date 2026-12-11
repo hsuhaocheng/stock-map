@@ -291,21 +291,35 @@ def revenue(cik2t):
         for concept in ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues"):
             for d in frames(concept, f"CY{y}Q{q}"):
                 per.setdefault(d["cik"], {}).setdefault((y, q), {})[concept] = d["val"]
-    annual = {}
-    for y in years:
+    pick = lambda m: m.get("Revenues", m.get("RevenueFromContractWithCustomerExcludingAssessedTax"))
+    annual = {}  # cik -> {(y,q) of the period's last quarter: {concept: val}}
+    for y in sorted(set(years) | {years[-1] + 1}):
         for concept in ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues"):
             for d in frames(concept, f"CY{y}"):
-                annual.setdefault(d["cik"], {}).setdefault(y, {})[concept] = d["val"]
-    pick = lambda m: m.get("Revenues", m.get("RevenueFromContractWithCustomerExcludingAssessedTax"))
+                e = str(d.get("end") or "")
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", e):
+                    continue
+                ey, em, ed = int(e[:4]), int(e[5:7]), int(e[8:])
+                if ed <= 7:  # periods ending in the first days of a month belong to the quarter before
+                    em -= 1
+                    if em == 0:
+                        ey, em = ey - 1, 12
+                annual.setdefault(d["cik"], {}).setdefault((ey, (em - 1) // 3 + 1), {})[concept] = d["val"]
     rows = {}
     for cik, m in per.items():
         t = cik2t.get(cik)
         if not t:
             continue
         v = {k: pick(x) for k, x in m.items()}
-        for y in years:  # Q4 is often only filed inside the annual figure
-            if (y, 4) not in v and all((y, k) in v for k in (1, 2, 3)) and pick(annual.get(cik, {}).get(y, {})):
-                v[(y, 4)] = pick(annual[cik][y]) - sum(v[(y, k)] for k in (1, 2, 3))
+        for (ey, eq), am in annual.get(cik, {}).items():  # the fiscal year's last quarter is often only inside the annual figure
+            four, yy, qq = [], ey, eq
+            for _ in range(4):
+                four.append((yy, qq)); qq -= 1
+                if qq == 0:
+                    yy, qq = yy - 1, 4
+            miss = [k for k in four if k not in v]
+            if len(miss) == 1 and pick(am):
+                v[miss[0]] = pick(am) - sum(v[k] for k in four if k in v)
         have = [k for k in qs if k in v]
         if not have:
             continue
