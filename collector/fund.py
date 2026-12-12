@@ -113,18 +113,21 @@ def tw_prices():
     # latest close and annualised volatility of daily log returns (last 60 sessions) from the daily snapshots
     # kept on the history branch by market.py; volatility only once 20 sessions have accumulated
     import math
-    days = sorted((R / "history" / "tw").glob("*.json"))[-61:]
-    series = {}
-    for f in days:
+    days = sorted((R / "history" / "tw").glob("*.json"))[-1300:]  # about five years of trading days
+    series, bands = {}, {}
+    for n, f in enumerate(days):
         try:
             d = json.loads(f.read_text())
         except Exception:
             continue
-        for mkt in ("twse", "tpex"):
+        for mkt in ("twse", "tpex") if n >= len(days) - 61 else ():
             for c, v in (d.get(mkt) or {}).items():
                 if v and v[0]:
                     series.setdefault(c, []).append(float(v[0]))
+        for c, v in (d.get("val") or {}).items():
+            bands.setdefault(c, []).append(v)
     out = {}
+    pct = lambda xs, q: sorted(xs)[min(len(xs) - 1, int(q * len(xs)))]
     for c, a in series.items():
         vol = None
         if len(a) >= 21:
@@ -132,6 +135,11 @@ def tw_prices():
             m = sum(r) / len(r)
             vol = round(math.sqrt(sum((x - m) ** 2 for x in r) / len(r)) * math.sqrt(252), 3)
         out[c] = [a[-1], vol]
+        b = bands.get(c) or []
+        pe = [x[0] for x in b if x and x[0]]
+        pb = [x[1] for x in b if x and len(x) > 1 and x[1]]
+        if len(pe) >= 60:  # own P/E and P/B band (20th, 50th, 80th percentile) once three months of days are saved
+            out[c] += [[pct(pe, .2), pct(pe, .5), pct(pe, .8)], [pct(pb, .2), pct(pb, .5), pct(pb, .8)] if len(pb) >= 60 else None]
     print("tw px", len(out), "days", len(days), {c: out.get(c) for c in ("2330", "2327")}, file=sys.stderr)
     return out
 

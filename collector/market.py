@@ -482,9 +482,11 @@ def institutional():
 def main():
     snap = snapshot()
     mavg = monthly_avg()
+    val = valuation()
     if snap["date"] and (snap["twse"] or snap["tpex"]):
         HIST.mkdir(parents=True, exist_ok=True)
         keep = {k: snap[k] for k in ("date", "twse", "tpex", "margin", "taiex", "turnover")}
+        keep["val"] = {c: v[:2] for c, v in (val or {}).items()}  # daily P/E and P/B, so each stock's own band builds up
         f = HIST / f"{snap['date']}.json"
         if f.exists():  # a later run for the same day never throws away parts an earlier run got
             old = json.loads(f.read_text())
@@ -512,7 +514,7 @@ def main():
         "taiex": snap.get("taiex") or prev.get("taiex"),
         "stocks": stocks or prev.get("stocks", {}),
         "rev": revenue() or prev.get("rev", {}),
-        "val": valuation() or prev.get("val"),
+        "val": val or prev.get("val"),
         "val_date": datetime.now(TW).strftime("%Y-%m-%d"),
         "inst": inst or prev.get("inst"),
         "inst_date": (inst_date or snap.get("date") or datetime.now(TW).strftime("%Y-%m-%d")) if inst else prev.get("inst_date"),

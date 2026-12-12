@@ -1092,7 +1092,16 @@ const stFund=()=>FUND?Promise.resolve(FUND):fetch('fund.json',{cache:'no-cache'}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null,num=x=>typeof x==='number'&&isFinite(x);
 const CYC_TW=/鋼鐵|航運|塑膠|水泥|造紙|化學|玻璃|橡膠|油電燃氣|紡織/;
 const TYPE_ZH={fast:'快速成長',stalwart:'穩定成長',slow:'緩慢成長',cyclical:'景氣循環',turn:'轉機',asset:'資產'};
-const MOS={stalwart:.20,slow:.25,fast:.25,asset:.33,cyclical:.35,turn:.40},CAPT={stalwart:.15,slow:.15,fast:.10,asset:.08,cyclical:.08,turn:.05};
+const MOS={stalwart:.20,slow:.25,fast:.25,asset:.33,cyclical:.35,turn:.40};
+const med=a=>{a=a.filter(num).sort((x,y)=>x-y);const n=a.length;return n?(n%2?a[n>>1]:(a[n/2-1]+a[n/2])/2):null};
+// peers: median P/E, P/B and implied return on equity of each Taiwan industry, from the exchanges' daily figures
+let stPeer=null;
+function stPeers(){
+  if(stPeer)return stPeer;const by={};
+  for(const [c,v] of Object.entries(MKT?.val||{})){const i=MKT?.rev?.[c]?.i;if(!i||!v)continue;const [pe,pb]=v;if(!(pe>0&&pe<100&&pb>0))continue;(by[i]=by[i]||[]).push([pe,pb])}
+  stPeer={};for(const [i,a] of Object.entries(by))if(a.length>=5)stPeer[i]={pe:med(a.map(x=>x[0])),pb:med(a.map(x=>x[1])),roe:med(a.map(x=>x[1]/x[0])),n:a.length};
+  return stPeer;
+}
 
 // --- facts per stock, both markets brought to the same shape (per-share figures in the trading currency) ---
 function stFacts(c){
@@ -1100,15 +1109,23 @@ function stFacts(c){
   if(c.market==='tw'){
     const rows=FUND?.tw?.rows?.[c.code];if(!rows||!rows.length)return null;
     const cols=FUND.tw.cols,ix=k=>cols.indexOf(k),L=rows[rows.length-1],v=k=>L[ix(k)],q=+String(L[0]).slice(-1)||4,an=4/q;
-    const sh=v('cap')/10;if(!(sh>0))return null; // 股本 in NT$ thousands at NT$10 par -> thousand shares
-    f.per=L[0];f.eps=num(v('eps'))?v('eps')*an:v('ni')*an/sh;f.bvps=v('eq')/sh;f.ni=v('ni')*an;f.eq=v('eq');
+    // shares from this year's profit / EPS (works for any par value, e.g. 國巨 at NT$2.5); 股本/10 only as a fallback
+    const shOf=R=>{const ni=R[ix('ni')],e=R[ix('eps')],s1=num(ni)&&num(e)&&Math.abs(e)>=.05?ni/e:null,s0=R[ix('cap')]/10;return s1>0&&s0>0&&Math.abs(s1/s0-1)>.3?s1:s0};
+    const sh=shOf(L);if(!(sh>0))return null;
+    const P=FUND?.tw?.px?.[c.code]||[],mv=MKT?.val?.[c.code]||[];
+    f.px=stPx.tw?.[c.code]??P[0]??null;f.vol=P[1]??null;f.band=P[2]?[P[2],P[3]]:null;
+    // the exchange's P/E and P/B use the last four quarters and the latest book value, so take EPS and book value from them
+    const pe=mv[0],pb=mv[1];
+    f.eps=f.px&&pe>0?f.px/pe:num(v('eps'))?v('eps')*an:v('ni')*an/sh;f.bvps=f.px&&pb>0?f.px/pb:v('eq')/sh;
+    f.per=pe>0?'近四季':L[0]+'（年化）';f.ni=f.eps*sh;f.eq=f.bvps*sh;f.pe=pe>0?pe:null;f.pb=pb>0?pb:null;f.dy=mv[2]||0;
     f.rev=v('rev')*an;f.op=v('op')*an;f.gp=v('gp')*an;f.ta=v('ta');f.ca=v('ca');f.cl=v('cl');f.debt=v('ncl')||0;f.cash=0;f.sh=sh;
-    const r=MKT?.rev?.[c.code];f.g=r&&num(r.ytd)?r.ytd/100:null;f.ind=r?.i||'';
-    f.sur=r&&r.y3?.length&&num(r.ytd)?clamp((avg(r.y3.map(x=>x[1]))-r.ytd)/10,-2,2):null; // recent 3 months vs this year's pace
-    const prevY=rows.find(x=>String(x[0])===(+String(L[0]).slice(0,4)-1)+'Q'+q); // same quarter last year, once collected
-    f.prev=prevY?{ni:prevY[ix('ni')]*an,ta:prevY[ix('ta')],ca:prevY[ix('ca')],cl:prevY[ix('cl')],debt:prevY[ix('ncl')],gp:prevY[ix('gp')]*an,rev:prevY[ix('rev')]*an,sh:prevY[ix('cap')]/10}:null;
-    f.cyc=CYC_TW.test(f.ind);f.px=stPx.tw?.[c.code]??FUND?.tw?.px?.[c.code]?.[0]??null;f.vol=FUND?.tw?.px?.[c.code]?.[1]??null;
-    f.ccy='NT$';
+    const r=MKT?.rev?.[c.code];f.ind=r?.i||'';
+    const y3=r?.y3?.length?avg(r.y3.map(x=>x[1])):null;f.gY=r&&num(r.ytd)?r.ytd/100:null;f.g3=num(y3)?y3/100:null;
+    f.g=f.gY!=null&&f.g3!=null?(f.gY+f.g3)/2:f.gY??f.g3; // this year so far and the last few months, half each
+    f.sur=r&&num(y3)&&num(r.ytd)?clamp((y3-r.ytd)/10,-2,2):null; // recent months vs this year's pace
+    const prevY=rows.find(x=>String(x[0])===(+String(L[0]).slice(0,4)-1)+'Q'+q);
+    f.prev=prevY?{ni:prevY[ix('ni')]*an,ta:prevY[ix('ta')],ca:prevY[ix('ca')],cl:prevY[ix('cl')],debt:prevY[ix('ncl')],gp:prevY[ix('gp')]*an,rev:prevY[ix('rev')]*an,sh:shOf(prevY)}:null;
+    f.cyc=CYC_TW.test(f.ind);f.ccy='NT$';f.roe=f.bvps>0?f.eps/f.bvps:null;f.ytdNi=v('ni');
   }else{
     const U=FUND?.us,d=U?.rows?.[c.code];if(!d)return null;
     const last=a=>{if(!a)return[null,-1];for(let i=a.length-1;i>=0;i--)if(num(a[i]))return[a[i],i];return[null,-1]};
@@ -1124,6 +1141,7 @@ function stFacts(c){
     f.ta=d.ta?.[1];f.ca=d.ca?.[1];f.cl=d.cl?.[1];f.debt=d.ltd?.[1]||0;f.cash=d.cash?.[1]||0;f.sh=sh;f.ocf=ocf;
     const revs=(d.rev||[]).map((x,i)=>[x,i]).filter(([x])=>num(x)&&x>0);
     f.g=revs.length>=2?Math.pow(revs[revs.length-1][0]/revs[0][0],1/(revs[revs.length-1][1]-revs[0][1]))-1:null;
+    if(revs.length>=2){const [a,b]=revs.slice(-2);f.g1y=b[1]-a[1]===1?b[0]/a[0]-1:null;if(num(f.g1y))f.g=(f.g+f.g1y)/2}
     const mg=(d.op||[]).map((x,i)=>num(x)&&num(d.rev?.[i])&&d.rev[i]>0?x/d.rev[i]:null).filter(num);
     f.mAvg=avg(mg);const sd=mg.length>2?Math.sqrt(avg(mg.map(x=>(x-f.mAvg)**2))):0;
     f.cyc=mg.length>=3&&(Math.abs(sd/(f.mAvg||1e-9))>.5||mg.some(x=>x<0)!==mg.every(x=>x<0));
@@ -1133,10 +1151,11 @@ function stFacts(c){
     if(ch.length>=2){const m=avg(ch.slice(0,-1)),s=Math.sqrt(avg(ch.slice(0,-1).map(x=>(x-m)**2)))||Math.abs(m)||1;f.sur=clamp(ch[ch.length-1]/s,-2,2)}
     f.lossQ=nq.slice(-4).filter(x=>num(x)&&x<0).length;
     const ins=US?.ins?.[c.code];f.insBuy=ins&&ins.buy>0;
-    const p=ST.usPx?.[c.code];f.px=p?.c??null;f.pxDate=p?.d||'';f.vol=p?.vol??null;f.ma=p?.ma??null;f.mom=p?.mom??null;
-    f.ccy='US$';f.ind=String(US?.sic?.[c.code]||'').slice(0,2);
+    const p=ST.usPx?.[c.code];f.px=p?.c??null;f.pxDate=p?.d||'';f.vol=p?.vol??null;f.ma=p?.ma??null;f.mom=p?.mom??null;f.band=p?.band?[p.band]:null;
+    f.ccy='US$';f.ind=String(US?.sic?.[c.code]||'').slice(0,2);f.roe=f.eq>0?f.ni/f.eq:null;
+    if(f.px&&f.eps>0)f.pe=f.px/f.eps;
   }
-  f.roe=f.eq>0?f.ni/f.eq:null;return f;
+  return f;
 }
 // --- quality: Piotroski's nine checks, using only those the data allows ---
 function stQuality(f){
@@ -1149,21 +1168,34 @@ function stQuality(f){
   const ok=s.filter(x=>x[0]).length,n=s.length;
   return{ok,n,pass:n>=3&&ok/n>=.66,fail:n>=3&&ok/n<=.34,items:s,partial:!P};
 }
-// --- value range: residual income and two-stage earnings with reinvestment (Damodaran's fundamentals) ---
+// --- value: several independent estimates side by side; the middle one is the anchor ---
+// 1 peers' P/E (Damodaran's relative valuation), 2 the stock's own P/E band, 3 residual income, 4 two-stage cash flow.
 function stValue(f,rate){
-  const r=rate.r,g=rate.g,roe=f.roe==null?null:clamp(f.roe,-.5,.4);if(!(f.bvps>0)||roe==null)return null;
-  const ri=rr=>roe>g?f.bvps*(roe-g)/(rr-g):Math.max(0,f.bvps*roe/rr);
+  const r=rate.r,g=rate.g;if(!(f.bvps>0)||f.roe==null)return null;
+  const roe=clamp(f.roe,-.5,.4),roeB=clamp(f.roe,-.5,.8);
   let base=f.market==='us'?f.oeps:f.eps;
   if(f.cyc&&f.market==='us'&&num(f.mAvg)&&f.rev)base=f.mAvg*f.rev*(f.ni/(f.op||f.ni)||1)/f.sh; // normalized over the cycle
-  const g1=clamp(f.g??g,-.05,.20);
-  const roeB=f.roe==null?roe:clamp(f.roe,-.5,.8); // reinvestment needed for growth uses the actual return, up to 80%
-  const dcf=rr=>{if(!(base>0))return null;let v=0,e=base;const b=roeB>0?clamp(g1/roeB,0,.9):.5;
-    for(let t=1;t<=5;t++){e*=1+g1-(g1-g)*(t-1)/5;v+=e*(1-b)/Math.pow(1+rr,t)}
+  const g1=clamp(f.g??g,-.05,.25);
+  const dcfAt=(gg,rr)=>{if(!(base>0))return null;let v=0,e=base;const b=roeB>0?clamp(gg/roeB,0,.9):.5;
+    for(let t=1;t<=5;t++){e*=1+gg-(gg-g)*(t-1)/5;v+=e*(1-b)/Math.pow(1+rr,t)}
     const tv=e*(1+g)*(1-(roeB>0?clamp(g/roeB,0,.9):.5))/(rr-g);return v+tv/Math.pow(1+rr,5)};
-  const v1=ri(r),v2=dcf(r),vs=[v1,v2].filter(x=>num(x)&&x>0);if(!vs.length)return null;
-  const mid=avg(vs),hi=avg([ri(r-.01),dcf(r-.01)].filter(x=>num(x)&&x>0)),lo=avg([ri(r+.01),dcf(r+.01)].filter(x=>num(x)&&x>0));
-  const low=Math.min(lo,...vs),high=Math.max(hi,...vs),gap=vs.length===2?Math.abs(v1-v2)/mid:0;
-  return{v1,v2,mid,low,high,lowConf:high/low>1.6||gap>.4||vs.length<2};
+  const est=[];
+  const pr=f.market==='tw'?stPeers()[f.ind]:null;
+  if(pr&&f.eps>0){const qf=clamp(Math.sqrt(Math.max(f.roe,.01)/pr.roe),.8,1.25);est.push(['peer','同業本益比',f.eps*pr.pe*qf,`同產業 ${pr.n} 家本益比中位數 ${pr.pe.toFixed(1)} 倍${qf!==1?`，獲利能力${qf>1?'較好上調':'較差下調'}到 ${(pr.pe*qf).toFixed(1)} 倍`:''}`])}
+  if(f.band&&f.eps>0&&f.band[0]){const b=f.band[0];est.push(['own','自己的本益比',f.eps*b[1],`${b[3]?`過去 ${b[3]} 年年底`:'過去'}本益比在 ${b[0]}–${b[2]} 倍，中間 ${b[1]} 倍`])}
+  const ri=roe>g?f.bvps*(roe-g)/(r-g):Math.max(0,f.bvps*roe/r);if(ri>0)est.push(['ri','淨值報酬率法',ri,`每股淨值 ${f.bvps.toFixed(1)}，股東權益報酬率 ${(f.roe*100).toFixed(1)}%`]);
+  if(!(f.eps>0))est.push(['book','每股淨值',f.bvps,'虧損中，獲利類估法不適用，先看每股淨值']);
+  const dc=f.eps>0?dcfAt(g1,r):null;if(dc>0)est.push(['dcf','現金流折現',dc,`未來 5 年成長從 ${(g1*100).toFixed(0)}% 逐年降到 ${(g*100).toFixed(1)}%`]);
+  if(!est.length)return null;
+  const vs=est.map(e=>e[2]),mid=med(vs),s=[...vs].sort((a,b)=>a-b),n=s.length;
+  const low=Math.min(mid*.85,n>=3?s[1]:s[0]),high=Math.max(mid*1.15,n>=3?s[n-2]:s[n-1]);
+  const split=s[n-1]/s[0]>2;
+  // what growth the price assumes: the 5-year growth that makes the cash-flow value equal today's price
+  // simpler when a P/E anchor exists: the yearly profit growth that brings the P/E back to that anchor in 5 years
+  const anc=est.find(e=>e[0]==='own')||est.find(e=>e[0]==='peer');
+  let ig=null;if(f.px&&anc)ig=Math.pow(f.px*Math.pow(1+r,5)/anc[2],1/5)-1;
+  else if(f.px&&base>0){let a=-.1,b=.6;if(dcfAt(b,r)<f.px)ig=Infinity;else if(dcfAt(a,r)>f.px)ig=-Infinity;else{for(let i=0;i<40;i++){const m=(a+b)/2;if(dcfAt(m,r)<f.px)a=m;else b=m}ig=(a+b)/2}}
+  return{est,mid,low,high,split,lowConf:split||n<2,ig,g1,anc:anc?(anc[0]==='own'?'自己過去的中間水準':'同業水準'):''};
 }
 function stType(f){
   if(!(f.ni>0)||(f.lossQ||0)>=2)return'turn';
@@ -1173,25 +1205,28 @@ function stType(f){
 }
 function stRate(){const us10=MAC?.ind?.ust10?.value??4.3,erp=+ST.erp||4.6;
   return{tw:{r:((+ST.tw10||1.6)+erp+(+ST.crp||0))/100,g:Math.min(.03,Math.max(.015,(+ST.tw10||1.6)/100))},us:{r:(us10+erp)/100,g:Math.min(.03,us10/100)}}}
+const pct=x=>x===Infinity?'60% 以上':x===-Infinity?'負成長':Math.round(x*100)+'%';
 // --- one stock: type, range, levels, rating ---
 function stEval(c,rates){
   const f=stFacts(c);if(!f)return{c,err:'這檔還沒有財報資料（金融業和興櫃先不支援）。'};
   const V=stValue(f,rates[c.market]);if(!V)return{c,f,err:'淨值或獲利是負的，這套估值不適用。'};
-  const Q=stQuality(f),type=stType(f),mos=MOS[type]+(V.lowConf?.10:0),top=V.mid*(1-mos);
+  const Q=stQuality(f),type=stType(f),mos=MOS[type]+(V.lowConf?.05:0),top=V.mid*(1-mos);
   const L={t1:top,t2:top*.9,t3:top*.8};
-  if(type==='fast'){const dy=(MKT?.val?.[c.code]?.[2])||0,peg2=f.eps>0?f.eps*2*(Math.min(20,(f.g||0)*100)+dy):0;L.trim=clamp(peg2,V.mid*1.15,V.mid*1.5);L.exit=null} // PEG 2 with growth counted up to 20%
-  else if(type==='turn'||type==='asset'){L.trim=null;L.exit=V.mid}
-  else if(type==='cyclical'){L.trim=V.mid*1.15;L.exit=null}
-  else{L.trim=V.mid*1.15;L.exit=V.mid*1.5;L.half=clamp(V.high,L.trim*1.05,L.exit*.95)}
+  // selling: valuation alone only trims; selling out is for a broken story (see the card), not for a model
+  if(type==='turn'||type==='asset'){L.exit=V.mid}else{L.trim=V.high*1.1;L.half=L.trim*1.25}
   const px=f.px,why=[];let rating='待價格',cls='mid';
-  const exp=num(f.sur)?f.sur:0;
+  const exp=num(f.sur)?f.sur:0;const gNow=f.g;
   if(px){
     if(Q.fail){rating='避開';cls='down';why.push('體質檢查多數沒過')}
-    else if(type==='cyclical'&&num(f.mPct)&&f.mPct>=.8&&px>=V.mid){rating='賣出';cls='down';why.push('利潤率在自己歷史的高檔，景氣股此時最危險')}
-    else if(L.exit&&px>=L.exit){rating='賣出';cls='down'}
-    else if(L.trim&&px>=L.trim){rating='減碼';cls='down'}
+    else if(type==='cyclical'&&num(f.mPct)&&f.mPct>=.8&&px>=V.mid){rating='偏貴，可減碼';cls='down';why.push('利潤率在自己歷史的高檔，景氣股此時最危險')}
+    else if(L.exit&&px>=L.exit){rating='到合理價，可賣出';cls='down'}
+    else if(L.trim&&px>=L.trim&&V.ig!=null&&num(gNow)&&V.ig<=gNow){rating='偏貴，續抱';why.push(`現價要獲利每年成長約 ${pct(V.ig)} 才合理，最近營收成長約 ${Math.round(gNow*100)}%，目前撐得住`)}
+    else if(L.half&&px>=L.half&&V.est.some(e=>e[0]==='own')){rating='很貴，可再減碼';cls='down'}
+    else if(L.trim&&px>=L.trim){rating='偏貴，可減碼';cls='down'}
+    else if(px>V.high){rating='偏貴，續抱';cls='mid'}
     else if(px<=L.t1){if(Q.pass&&exp>=-1){rating=px<=L.t3?'買進區（第 3 批）':px<=L.t2?'買進區（第 2 批）':'買進區（第 1 批）';cls='up'}else{rating='便宜但先等';why.push(Q.pass?'營收或獲利明顯轉弱':'體質檢查還不夠好')}}
-    else rating='持有';
+    else rating='合理，續抱';
+    if(V.ig!=null&&px>V.high&&!(num(gNow)&&V.ig<=gNow+.05))why.push(`現價要獲利未來 5 年每年成長約 ${pct(V.ig)} 才合理${num(gNow)?`，最近營收成長約 ${Math.round(gNow*100)}%`:''}`);
   }
   const up=px?V.mid/px-1:null;
   const sVal=up==null?50:clamp((up+.5)*100,0,100),sQ=Q.n?100*Q.ok/Q.n:50,sE=(exp+2)*25;
@@ -1199,27 +1234,44 @@ function stEval(c,rates){
   else{const tr=num(f.mom)?(f.mom>0?75:25)+(num(f.ma)&&px?(px>f.ma?25:-25):0):50;S=.35*sVal+.30*sQ+.20*clamp(sE+(f.insBuy?10:0),0,100)+.15*clamp(tr,0,100)}
   return{c,f,V,Q,type,mos,L,px,rating,cls,why,S:Math.round(S),up};
 }
-// --- sizes: equal start, tilted by score and steadiness, capped by type and industry; cash by how many are cheap ---
+// --- sizes: steadier and bigger companies get more (risk parity), each capped by company size; industries up to half ---
+const SIZE_CAP=k=>k>=110?.25:k>=100?.15:k>=90?.08:.05; // market value ≥ US$100B / 10B / 1B / smaller
+const VOL_PROXY=k=>clamp(.25+(112-k)*.012,.2,.6);  // yearly swing by company size until 60 days of prices exist
 function stSize(list){
   const ok=list.filter(x=>!x.err&&x.px);const inZone=ok.filter(x=>x.cls==='up').length/(ok.length||1);
-  const cash=inZone>=.4?.05:inZone<=.1?.20:.10;const N=list.filter(x=>!x.err).length||1;
-  const vols=ok.map(x=>x.f.vol).filter(num).sort((a,b)=>a-b),mv=vols.length?vols[vols.length>>1]:null;
-  list.forEach(x=>{if(x.err){x.w=0;return}let w=(1-cash)/N*(0.7+0.6*x.S/100);
-    if(mv&&num(x.f.vol)&&x.f.vol>0)w*=clamp(mv/x.f.vol,.5,1.5);if(x.V.lowConf)w*=.5;x.w=Math.min(w,CAPT[x.type])});
-  const by={};list.forEach(x=>{if(x.w){const k=x.c.market+(x.f.ind||'');(by[k]=by[k]||[]).push(x)}});
-  Object.values(by).forEach(g=>{const s=g.reduce((a,x)=>a+x.w,0);if(s>.35)g.forEach(x=>x.w*=.35/s)});
-  return{cash,inZone};
+  const cash=inZone>=.4?.05:inZone<=.1?.20:.10,inv=1-cash;
+  const L=list.filter(x=>!x.err);list.forEach(x=>x.w=0);if(!L.length)return{cash,inZone,left:0};
+  L.forEach(x=>{const k=CAP[x.c.code]??0;x.size=k;x.volU=num(x.f.vol)&&x.f.vol>0?x.f.vol:VOL_PROXY(k);
+    let cp=SIZE_CAP(k);if(x.type==='turn')cp=Math.min(cp,.05);if(x.type==='cyclical')cp*=.8;if(x.V.lowConf)cp*=.75;x.cap=cp;
+    x.raw=(1/x.volU)*(0.6+0.8*x.S/100)*(x.px?clamp(x.V.mid/x.px,.5,1.2):1)});
+  const keyOf=x=>x.c.market+(x.f.ind||'');
+  // fill up to each cap, pass what doesn't fit to the others; same again for industries at 50%
+  for(let it=0;it<20;it++){
+    const free=L.filter(x=>x.w<x.cap-1e-9&&!x.indFull),used=L.reduce((s,x)=>s+x.w,0),room=inv-used;if(room<1e-6||!free.length)break;
+    const tot=free.reduce((s,x)=>s+x.raw,0);free.forEach(x=>x.w=Math.min(x.cap,x.w+room*x.raw/tot));
+    const by={};L.forEach(x=>(by[keyOf(x)]=by[keyOf(x)]||[]).push(x));
+    Object.values(by).forEach(g=>{const s=g.reduce((a,x)=>a+x.w,0);if(s>.5+1e-9){g.forEach(x=>{x.w*=.5/s;x.indFull=true})}else if(s>.5-1e-9)g.forEach(x=>x.indFull=true)});
+  }
+  const left=Math.max(0,inv-L.reduce((s,x)=>s+x.w,0));
+  return{cash:cash+left,inZone,left};
+}
+// own P/E band for a US stock: price at each calendar year end / that year's profit per share (SEC), up to 5 years
+function stUsBand(code,raw){
+  const U=FUND?.us,d=U?.rows?.[code];if(!d)return null;const sh=num(d.sh?.[1])?d.sh[1]:d.sh?.[0];if(!(sh>0))return null;const pes=[];
+  (U.years||[]).forEach((y,i)=>{const ni=d.ni?.[i];if(!(ni>0))return;let p=null;for(const x of raw){if(String(x.date).slice(0,4)<=String(y))p=x.adjClose??x.close;else break}
+    if(p&&String(raw[0].date).slice(0,4)<=String(y)){const pe=p/(ni/sh);if(pe>0&&pe<200)pes.push(pe)}});
+  if(pes.length<3)return null;pes.sort((a,b)=>a-b);const r=x=>Math.round(x*10)/10;return[r(pes[0]),r(med(pes)),r(pes[pes.length-1]),pes.length];
 }
 // --- US prices with the owner's own Tiingo key, in this browser only (Tiingo free plan: personal use) ---
 async function stTiingo(){
   if(!ST.key||stBusy)return;stBusy=true;const us=ST.picks.filter(p=>p.m==='us');let n=0,fail='';
-  const start=new Date(Date.now()-400*864e5).toISOString().slice(0,10),today=new Date().toISOString().slice(0,10);
+  const start=new Date(Date.now()-2000*864e5).toISOString().slice(0,10),today=new Date().toISOString().slice(0,10);
   for(const p of us){if(ST.usPx[p.c]?.got===today)continue;
     try{const r=await fetch(`https://api.tiingo.com/tiingo/daily/${encodeURIComponent(p.c.toLowerCase())}/prices?startDate=${start}&token=${encodeURIComponent(ST.key)}`);
       if(!r.ok){fail=r.status===401||r.status===403?'金鑰無效或沒有權限':r.status===429?'今天的次數用完了':'讀取失敗';break}
-      const a=(await r.json()).map(x=>x.adjClose??x.close).filter(num);if(!a.length)continue;
+      const raw=(await r.json()).filter(x=>num(x.adjClose??x.close)),a=raw.map(x=>x.adjClose??x.close);if(!a.length)continue;
       const rets=a.slice(-61).map((x,i,s)=>i?Math.log(x/s[i-1]):null).slice(1),m=avg(rets),vol=Math.sqrt(avg(rets.map(x=>(x-m)**2)))*Math.sqrt(252);
-      ST.usPx[p.c]={c:a[a.length-1],d:today,got:today,vol:Math.round(vol*1000)/1000,ma:a.length>=200?avg(a.slice(-200)):null,mom:a.length>=252?a[a.length-22]/a[a.length-252]-1:null};n++}
+      ST.usPx[p.c]={c:a[a.length-1],d:today,got:today,vol:Math.round(vol*1000)/1000,ma:a.length>=200?avg(a.slice(-200)):null,mom:a.length>=252?a[a.length-22]/a[a.length-252]-1:null,band:stUsBand(p.c,raw)};n++}
     catch(e){fail='瀏覽器無法直接連到 Tiingo';break}}
   stBusy=false;if(n)stSave();if(fail)toast('美股股價：'+fail+'。可以先在卡片上手動填價格。');if(n||fail)stratPanel();
 }
@@ -1237,21 +1289,26 @@ function stCard(x,cap,fx){
   if(x.err)return`<article class="stc"><header>${name}${rm}</header><p class="muted">${esc(x.err)}</p></article>`;
   const {f,V,Q,L,type}=x,cc=f.ccy,amt=cap*x.w,loc=c.market==='us'?amt/fx:amt;
   const tr=[['第 1 批',L.t1,.4],['第 2 批',L.t2,.3],['第 3 批',L.t3,.3]].map(([t,p,k])=>`${t} <b>${fmtP(p,cc)}</b><small>${p>0?`・${Math.floor(loc*k/p).toLocaleString()} 股`:''}</small>`).join('　');
-  const sell=[L.trim&&`減碼 1/3 <b>${fmtP(L.trim,cc)}</b>`,L.half&&`剩一半 <b>${fmtP(L.half,cc)}</b>`,L.exit&&`出清 <b>${fmtP(L.exit,cc)}</b>`].filter(Boolean).join('　');
+  const sell=[L.trim&&`減碼 1/3 <b>${fmtP(L.trim,cc)}</b>`,L.half&&`再減到剩一半 <b>${fmtP(L.half,cc)}</b>`,L.exit&&`賣出 <b>${fmtP(L.exit,cc)}</b>`].filter(Boolean).join('　');
   const pxIn=c.market==='us'?`<label class="stpx">價格 <input inputmode="decimal" data-st-px="${esc(c.code)}" value="${x.px??''}" placeholder="填券商價格"></label>`:'';
+  const est=V.est.map(e=>`<li>${e[1]} <b>${fmtP(e[2],cc)}</b><small>：${esc(e[3])}</small></li>`).join('');
+  const story=type==='turn'||type==='asset'?'':`<small>　故事變了才全部賣：${type==='fast'?'成長連 2 季掉到一半以下':type==='cyclical'?'利潤率回到歷史高檔':'體質項目多數變差'}</small>`;
   return`<article class="stc"><header>${name}<span class="stty">${TYPE_ZH[type]}</span><span class="strt ${x.cls}">${esc(x.rating)}</span>${rm}</header>
-  <p class="stl">目前 <b>${fmtP(x.px,cc)}</b>${f.pxDate?`<small>（${md(f.pxDate)}）</small>`:''}・合理價 <b>${fmtP(V.low,cc)}–${fmtP(V.high,cc)}</b>，中間 ${fmtP(V.mid,cc)}${V.lowConf?'<small>（兩種算法差很多，把握低）</small>':''}${pxIn}</p>
+  <p class="stl">目前 <b>${fmtP(x.px,cc)}</b>${f.pxDate?`<small>（${md(f.pxDate)}）</small>`:''}${f.pe?`<small>・本益比 ${f.pe.toFixed(1)} 倍</small>`:''}・合理價 <b>${fmtP(V.low,cc)}–${fmtP(V.high,cc)}</b>，中間 ${fmtP(V.mid,cc)}${V.split?'<small>（幾種估法差很多，把握低）</small>':''}${pxIn}</p>
   ${stBar(x)}
+  ${x.why.length?`<p class="stl"><small>${esc(x.why.join('；'))}</small></p>`:''}
   <p class="stl">分批買進：${tr}</p>
-  ${sell?`<p class="stl">賣出：${sell}</p>`:`<p class="stl">賣出：${type==='fast'?'成長連 2 季掉到兩年平均一半以下時減碼':type==='cyclical'?'利潤率回到歷史高檔、股價到合理價以上時賣出':''}</p>`}
-  <p class="stl">建議倉位 <b>${(x.w*100).toFixed(1)}%</b>（${fmtP(amt,'NT$')} 元${c.market==='us'?`，約 US$${Math.round(loc).toLocaleString()}`:''}）・分數 ${x.S}</p>
+  <p class="stl">賣出：${sell}${story}</p>
+  <p class="stl">建議倉位 <b>${(x.w*100).toFixed(1)}%</b>（${fmtP(amt,'NT$')} 元${c.market==='us'?`，約 US$${Math.round(loc).toLocaleString()}`:''}）<small>・上限 ${Math.round(x.cap*100)}%・分數 ${x.S}</small></p>
   <details><summary>依據</summary><ul class="stw">
+    <li>合理價取下面幾種估法的中間值：</li>${est}
+    ${V.ig!=null&&x.px?`<li>現在的價格等於假設未來 5 年獲利每年成長約 ${pct(V.ig)}${V.anc?`，之後本益比回到${V.anc}`:''}${num(f.g)?`（最近營收成長約 ${Math.round(f.g*100)}%）`:''}</li>`:''}
     <li>體質 ${Q.ok}/${Q.n} 項過${Q.partial?'（去年同季資料還在累積，先看當下水準）':''}：${Q.items.map(([o,t])=>`${o?'✓':'✗'}${t}`).join('、')}</li>
-    <li>估值：淨值與股東權益報酬率法 ${fmtP(V.v1,cc)}，現金流折現法 ${fmtP(V.v2,cc)}；股東權益報酬率 ${f.roe!=null?(f.roe*100).toFixed(1)+'%':'—'}，營收成長 ${f.g!=null?(f.g*100).toFixed(1)+'%':'—'}</li>
     <li>預期：${c.market==='tw'?'近 3 個月營收年增和今年累計相比':'最新一季獲利和去年同季相比'} ${num(f.sur)?(f.sur>=0?'較好':'較差'):'資料不足'}${f.insBuy?'；內部人近 90 天主動買進':''}</li>
-    <li>安全邊際 ${Math.round(x.mos*100)}%（${TYPE_ZH[type]}）${x.why.length?'；'+x.why.join('、'):''}</li>
+    <li>買點折價 ${Math.round(x.mos*100)}%（${TYPE_ZH[type]}${V.lowConf?`，${V.split?'估法差很多':'只有一種估法'}再多 5%`:''}）</li>
+    <li>倉位：股價波動${num(f.vol)?`每年約 ${Math.round(f.vol*100)}%`:'先用公司規模估計'}，越穩越多；公司越大上限越高</li>
     <li>出場理由（不設固定停損）：體質項目多數變差、類型變差，或買進 2 年後還沒到合理價且合理價沒有成長。</li>
-  </ul></details></article>`;
+</ul></details></article>`;
 }
 async function stratPanel(){
   const el=$('p-strat');if(!el)return;
@@ -1259,17 +1316,17 @@ async function stratPanel(){
   if(!FUND){el.innerHTML='<p class="muted">載入財報資料…</p>';await stFund();if(tab!=='strat')return}
   const rates=stRate(),fx=MAC?.ind?.usdtwd?.value||32;
   const list=ST.picks.map(p=>byId[p.id]||(p.m&&{id:p.id,code:p.c,name:p.n||p.c,market:p.m,stub:true})).filter(Boolean).map(c=>stEval(c,rates));
-  const {cash,inZone}=stSize(list),cap=+ST.capital||0;
+  const {cash,inZone,left}=stSize(list),cap=+ST.capital||0;
   el.innerHTML=`<div class="stset">
     <label>總資金（台幣）<input inputmode="numeric" id="stCap" value="${cap}"></label>
     <label>Tiingo 金鑰<input type="password" id="stKey" value="${esc(ST.key||'')}" placeholder="美股自動抓價用" autocomplete="off"></label>
     <form id="stAdd" class="stadd"><input id="stQ" placeholder="加入：代號，例如 2330、NVDA" autocomplete="off"><button class="btn" type="submit">加入</button></form>
   </div>
-  <p class="stl">現金 <b>${Math.round(cash*100)}%</b><small>（你的清單有 ${Math.round(inZone*100)}% 在買進區；越多便宜的越少留現金）</small></p>
+  <p class="stl">現金 <b>${Math.round(cash*100)}%</b><small>（你的清單有 ${Math.round(inZone*100)}% 在買進區，越多便宜的越少留現金${left>.005?`；其中 ${Math.round(left*100)}% 是同產業或單檔上限放不下的`:''}）</small></p>
   ${list.length?list.map(x=>stCard(x,cap,fx)).join(''):'<p class="muted">先加入幾檔你想追蹤的股票。</p>'}
   <details class="stm"><summary>假設與方法</summary><p class="muted">必要報酬率：台股＝台灣 10 年公債 ${ST.tw10}%＋股票風險溢酬 ${ST.erp}%＋國家風險 ${ST.crp}%；美股＝美國 10 年公債 ${(MAC?.ind?.ust10?.value??4.3).toFixed(2)}%＋${ST.erp}%。股票風險溢酬取自 Damodaran 公布的隱含值，台債殖利率和國家風險是預設值，可在下面改。
   <label>台債 10 年 % <input inputmode="decimal" id="stTw10" value="${ST.tw10}"></label> <label>風險溢酬 % <input inputmode="decimal" id="stErp" value="${ST.erp}"></label> <label>台灣國家風險 % <input inputmode="decimal" id="stCrp" value="${ST.crp}"></label></p>
-  <p class="muted">分類依 Peter Lynch，買點用 Graham 的安全邊際，估值用 Damodaran 的淨值報酬率法和兩段式現金流折現，體質用 Piotroski 九項檢查，台股另看月營收（Chen 與 Yu 2022），倉位上限與分批為經驗法則。台股財報為政府開放資料的最新一季（年化），沒有現金流量表；美股財報來自美國證管會。美股價格由你自己的 Tiingo 帳號在這個瀏覽器讀取，只給你看。規則計算，不是投資建議。</p></details>`;
+  <p class="muted">合理價同時看同業本益比、這檔自己過去的本益比（台股從 2026 年 12 月起每天記錄，滿 3 個月才出現）、淨值報酬率法和兩段式現金流折現（Damodaran），取中間值；幾種差兩倍以上就標出來。估值只用來分批買和減碼，全部賣出要看體質和成長是否變了。分類依 Peter Lynch，買點用 Graham 的安全邊際，體質用 Piotroski 九項檢查，台股另看月營收（Chen 與 Yu 2022）。倉位依股價波動分配（越穩越多），單檔上限看公司規模（市值 1,000 億美元以上 25%、100 億以上 15%、10 億以上 8%、更小 5%），同產業最多一半。台股財報為政府開放資料的最新一季（年化），沒有現金流量表；美股財報來自美國證管會。美股價格由你自己的 Tiingo 帳號在這個瀏覽器讀取，只給你看。規則計算，不是投資建議。</p></details>`;
   if(ST.key&&ST.picks.some(p=>p.m==='us'&&ST.usPx[p.c]?.got!==new Date().toISOString().slice(0,10)))stTiingo();
 }
 function stInput(t){
