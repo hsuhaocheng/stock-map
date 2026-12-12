@@ -106,7 +106,34 @@ def taiwan():
         for c, v in json.loads(f.read_text()).items():
             # figures in thousands of NT$ as published; income items are year-to-date for the quarter
             out.setdefault(c, []).append([per] + [v.get(k) for k in keys])
-    return {"cols": ["per"] + keys, "unit": "千元（損益為當年累計）", "rows": out}
+    return {"cols": ["per"] + keys, "unit": "千元（損益為當年累計）", "rows": out, "px": tw_prices(), "px_unit": "收盤價, 年化波動"}
+
+
+def tw_prices():
+    # latest close and annualised volatility of daily log returns (last 60 sessions) from the daily snapshots
+    # kept on the history branch by market.py; volatility only once 20 sessions have accumulated
+    import math
+    days = sorted((R / "history" / "tw").glob("*.json"))[-61:]
+    series = {}
+    for f in days:
+        try:
+            d = json.loads(f.read_text())
+        except Exception:
+            continue
+        for mkt in ("twse", "tpex"):
+            for c, v in (d.get(mkt) or {}).items():
+                if v and v[0]:
+                    series.setdefault(c, []).append(float(v[0]))
+    out = {}
+    for c, a in series.items():
+        vol = None
+        if len(a) >= 21:
+            r = [math.log(a[i] / a[i - 1]) for i in range(1, len(a)) if a[i - 1] > 0 and a[i] > 0]
+            m = sum(r) / len(r)
+            vol = round(math.sqrt(sum((x - m) ** 2 for x in r) / len(r)) * math.sqrt(252), 3)
+        out[c] = [a[-1], vol]
+    print("tw px", len(out), "days", len(days), {c: out.get(c) for c in ("2330", "2327")}, file=sys.stderr)
+    return out
 
 
 # ---------------- US ----------------

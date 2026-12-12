@@ -14,7 +14,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  const fresh = req.mode === 'navigate' || url.pathname.endsWith('/index.json') || url.pathname.endsWith('/');
+  const fresh = req.mode === 'navigate' || url.pathname.endsWith('/index.json') || url.pathname.endsWith('/fund.json') || url.pathname.endsWith('/');
   if (fresh) {
     e.respondWith(fetch(req).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req.mode === 'navigate' ? './' : req, copy)); }

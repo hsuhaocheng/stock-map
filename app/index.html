@@ -240,6 +240,23 @@ blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--ink);font-
   .co{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:600px){body{font-size:18px}.stat span{font-size:14px}}
+/* my strategy (owner only) */
+.stset{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:4px 0 14px}
+.stset label,.stm label{display:flex;flex-direction:column;font-size:15px;color:var(--soft);gap:4px}
+.stset input,.stm input,.stpx input{font:inherit;font-size:18px;padding:8px 12px;border:1.5px solid var(--rule);border-radius:12px;background:var(--card);color:var(--ink);min-height:44px}
+.stadd{display:flex;gap:8px;align-items:flex-end}.stadd input{flex:1}
+.stc{background:var(--card);border-radius:20px;padding:16px 18px;margin:12px 0}
+.stc header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px}.stc header b{font-size:22px;font-weight:900}
+.stc header small{color:var(--soft)}.stdel{margin-left:auto;font-size:15px}
+.stty{font-size:15px;padding:2px 10px;border-radius:999px;background:var(--tealbg)}
+.strt{font-weight:700;font-size:17px;padding:2px 12px;border-radius:999px}.strt.up{background:#cfe0f1}.strt.down{background:#f6dcc9}.strt.mid{background:#dcdcdc}
+.stl{margin:6px 0;font-size:17px}.stl small{color:var(--soft);font-size:14px}
+.stpx{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-size:15px;color:var(--soft)}.stpx input{width:120px;font-size:16px;min-height:38px;padding:4px 8px}
+.stbar{width:100%;max-width:520px;height:auto;display:block;margin:8px 0}
+.stbar .zb{fill:#9cc0e4}.stbar .zh{fill:#d0d0d0}.stbar .zs{fill:#eeb48e}.stbar .tk{stroke:var(--ink);stroke-width:1.2}
+.stbar .tt{font-size:9px;text-anchor:middle;fill:var(--soft)}.stbar .pm{fill:var(--ink)}
+.stw{margin:6px 0 0;padding-left:20px;font-size:15px;color:var(--soft)}.stm{margin-top:18px}.stm p{font-size:15px}
+.stm label{display:inline-flex;width:150px;margin:6px 8px 0 0}
 </style>
 </head>
 <body>
@@ -257,6 +274,7 @@ blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--ink);font-
       <button role="tab" id="t-map" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><circle cx="5" cy="18" r="2"/><path d="M6.2 7.2l3.8 3.3M17.8 6.3l-3.9 4M16.4 17.6l-2.6-3.6M6.8 16.9l3.3-3.2"/></svg><span>關聯圖</span></button>
       <button role="tab" id="t-news" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="15" height="16" rx="2"/><path d="M18 8h3v10a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/></svg><span>新聞</span></button>
       <button role="tab" id="t-src" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h6"/></svg><span>資料來源</span></button>
+      <button role="tab" id="t-strat" aria-selected="false" hidden><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></svg><span>我的策略</span></button>
     </nav>
   </aside>
   <main class="main">
@@ -269,6 +287,7 @@ blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--ink);font-
     <section id="p-map"></section>
     <section id="p-news" hidden></section>
     <section id="p-src" hidden></section>
+    <section id="p-strat" hidden></section>
     <p class="stamp" id="stamp"></p>
   </main>
 </div>
@@ -983,9 +1002,10 @@ function srcPanel(){
 
 function render(){
   chips();head();
-  for(const t of['map','news','src']){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
+  if(tab==='strat'&&!stOK)tab='map';
+  for(const t of['map','news','src','strat']){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
   if(tab!=='map'&&FG&&FG.pauseAnimation)FG.pauseAnimation();
-  ({map:mapPanel,news:newsPanel,src:srcPanel})[tab]();
+  ({map:mapPanel,news:newsPanel,src:srcPanel,strat:stratPanel})[tab]();
   $('stamp').textContent=`資料時間：${N.generated.replace('T',' ').slice(0,16)}。${N.mode==='live'?'每日自動更新（台北時間 06:30、18:00）。':'本版為測試資料快照。'}本工具僅彙整公開資訊，不構成投資建議。政府開放資料依「政府資料開放授權條款第1版」使用（data.gov.tw/license）；新聞摘要標示原始來源。`;
 }
 
@@ -1016,7 +1036,7 @@ async function fbInit(){
     const B=`https://www.gstatic.com/firebasejs/${FBV}/`;
     const [ap,A,F]=window.__fbTest||await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
     const app=ap.initializeApp(FB);fb={A,F,auth:A.getAuth(app),db:F.getFirestore(app)};
-    A.onAuthStateChanged(fb.auth,u=>{fbUser=u;authKnown=true;acct();if(u)startSync(u);else stopSync()});
+    A.onAuthStateChanged(fb.auth,u=>{fbUser=u;authKnown=true;acct();if(u){startSync(u);stratCheck(u)}else{stopSync();stOK=false;ST=null;$('t-strat').hidden=true;if(tab==='strat')render()}});
   }catch(e){fb=null;fbErr='目前無法連線登入，請確認網路後重新整理。'}
   acct();
 }
@@ -1049,6 +1069,214 @@ async function startSync(u){
   }catch(e){toast('自選股暫時無法同步，已先保存在這台裝置。')}
 }
 function stopSync(){if(unsub)unsub();unsub=null;cloudPush=()=>{}}
+
+/* ---------- my strategy: one owner only, rules not guesses ---------- */
+// The Firestore rule for strategy/{uid} names the one account allowed. Everyone else gets permission-denied on
+// the read below, so the tab never appears for them. Settings (picks, capital, the owner's Tiingo key and the
+// US prices it fetches) live only in that document and this browser, never in the public files.
+// Fundamentals come from the public fund.json (collector/fund.py). Method notes: research/strategy.md.
+let ST=null,stRef=null,stOK=false,FUND=null,stPx=JSON.parse(localStorage.getItem('stPx')||'{}'),stBusy=false;
+const ST0={capital:1000000,picks:[],key:'',erp:4.6,crp:0.8,tw10:1.6,usPx:{}};
+async function stratCheck(u){
+  const {F,db}=fb;stRef=F.doc(db,'strategy',u.uid);
+  try{const s=await F.getDoc(stRef);ST={...ST0,...(s.exists()?s.data():{})};stOK=true}catch(e){stOK=false;ST=null}
+  const b=$('t-strat');if(b)b.hidden=!stOK;if(!stOK&&tab==='strat'){tab='map'}render();
+}
+const stSave=()=>{if(!stOK||!stRef)return;clearTimeout(stSave.t);stSave.t=setTimeout(()=>fb.F.setDoc(stRef,{...ST,updated:fb.F.serverTimestamp()}).catch(()=>toast('策略設定暫時無法儲存。')),500)};
+const stFund=()=>FUND?Promise.resolve(FUND):fetch('fund.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>FUND=d||{});
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null,num=x=>typeof x==='number'&&isFinite(x);
+const CYC_TW=/鋼鐵|航運|塑膠|水泥|造紙|化學|玻璃|橡膠|油電燃氣|紡織/;
+const TYPE_ZH={fast:'快速成長',stalwart:'穩定成長',slow:'緩慢成長',cyclical:'景氣循環',turn:'轉機',asset:'資產'};
+const MOS={stalwart:.20,slow:.25,fast:.25,asset:.33,cyclical:.35,turn:.40},CAPT={stalwart:.15,slow:.15,fast:.10,asset:.08,cyclical:.08,turn:.05};
+
+// --- facts per stock, both markets brought to the same shape (per-share figures in the trading currency) ---
+function stFacts(c){
+  const f={c,market:c.market,notes:[]};
+  if(c.market==='tw'){
+    const rows=FUND?.tw?.rows?.[c.code];if(!rows||!rows.length)return null;
+    const cols=FUND.tw.cols,ix=k=>cols.indexOf(k),L=rows[rows.length-1],v=k=>L[ix(k)],q=+String(L[0]).slice(-1)||4,an=4/q;
+    const sh=v('cap')/10;if(!(sh>0))return null; // 股本 in NT$ thousands at NT$10 par -> thousand shares
+    f.per=L[0];f.eps=num(v('eps'))?v('eps')*an:v('ni')*an/sh;f.bvps=v('eq')/sh;f.ni=v('ni')*an;f.eq=v('eq');
+    f.rev=v('rev')*an;f.op=v('op')*an;f.gp=v('gp')*an;f.ta=v('ta');f.ca=v('ca');f.cl=v('cl');f.debt=v('ncl')||0;f.cash=0;f.sh=sh;
+    const r=MKT?.rev?.[c.code];f.g=r&&num(r.ytd)?r.ytd/100:null;f.ind=r?.i||'';
+    f.sur=r&&r.y3?.length&&num(r.ytd)?clamp((avg(r.y3.map(x=>x[1]))-r.ytd)/10,-2,2):null; // recent 3 months vs this year's pace
+    const prevY=rows.find(x=>String(x[0])===(+String(L[0]).slice(0,4)-1)+'Q'+q); // same quarter last year, once collected
+    f.prev=prevY?{ni:prevY[ix('ni')]*an,ta:prevY[ix('ta')],ca:prevY[ix('ca')],cl:prevY[ix('cl')],debt:prevY[ix('ncl')],gp:prevY[ix('gp')]*an,rev:prevY[ix('rev')]*an,sh:prevY[ix('cap')]/10}:null;
+    f.cyc=CYC_TW.test(f.ind);f.px=stPx.tw?.[c.code]??FUND?.tw?.px?.[c.code]?.[0]??null;f.vol=FUND?.tw?.px?.[c.code]?.[1]??null;
+    f.ccy='NT$';
+  }else{
+    const U=FUND?.us,d=U?.rows?.[c.code];if(!d)return null;
+    const last=a=>{if(!a)return[null,-1];for(let i=a.length-1;i>=0;i--)if(num(a[i]))return[a[i],i];return[null,-1]};
+    const [ni,k]=last(d.ni);if(k<0)return null;const sh=num(d.sh?.[1])?d.sh[1]:d.sh?.[0];if(!(sh>0))return null;
+    const at=(key,i)=>d[key]?.[i],da=at('da',k),cx=at('capex',k),ocf=at('ocf',k);
+    const oe=num(da)&&num(cx)?ni+da-Math.min(cx,da):num(ocf)&&num(cx)?ocf-cx:ni; // owner earnings (Buffett 1986)
+    f.per=U.years[k];f.eps=ni/sh;f.oeps=oe/sh;f.ni=ni;f.eq=d.eq?.[1];f.bvps=f.eq/sh;f.rev=at('rev',k);f.op=at('op',k);f.gp=at('gp',k);
+    f.ta=d.ta?.[1];f.ca=d.ca?.[1];f.cl=d.cl?.[1];f.debt=d.ltd?.[1]||0;f.cash=d.cash?.[1]||0;f.sh=sh;f.ocf=ocf;
+    const revs=(d.rev||[]).map((x,i)=>[x,i]).filter(([x])=>num(x)&&x>0);
+    f.g=revs.length>=2?Math.pow(revs[revs.length-1][0]/revs[0][0],1/(revs[revs.length-1][1]-revs[0][1]))-1:null;
+    const mg=(d.op||[]).map((x,i)=>num(x)&&num(d.rev?.[i])&&d.rev[i]>0?x/d.rev[i]:null).filter(num);
+    f.mAvg=avg(mg);const sd=mg.length>2?Math.sqrt(avg(mg.map(x=>(x-f.mAvg)**2))):0;
+    f.cyc=mg.length>=3&&(Math.abs(sd/(f.mAvg||1e-9))>.5||mg.some(x=>x<0)!==mg.every(x=>x<0));
+    f.mPct=mg.length>=3&&num(f.op)&&f.rev?mg.filter(x=>x<=f.op/f.rev).length/mg.length:null;
+    f.prev=k>0?{ni:d.ni[k-1],ta:d.ta?.[0],ca:d.ca?.[0],cl:d.cl?.[0],debt:d.ltd?.[0],gp:d.gp?.[k-1],rev:d.rev?.[k-1],sh:d.sh?.[0],ocf:d.ocf?.[k-1]}:null;
+    const nq=(d.niq||[]);const ch=[];for(let i=4;i<nq.length;i++)if(num(nq[i])&&num(nq[i-4]))ch.push(nq[i]-nq[i-4]);
+    if(ch.length>=2){const m=avg(ch.slice(0,-1)),s=Math.sqrt(avg(ch.slice(0,-1).map(x=>(x-m)**2)))||Math.abs(m)||1;f.sur=clamp(ch[ch.length-1]/s,-2,2)}
+    f.lossQ=nq.slice(-4).filter(x=>num(x)&&x<0).length;
+    const ins=US?.ins?.[c.code];f.insBuy=ins&&ins.buy>0;
+    const p=ST.usPx?.[c.code];f.px=p?.c??null;f.pxDate=p?.d||'';f.vol=p?.vol??null;f.ma=p?.ma??null;f.mom=p?.mom??null;
+    f.ccy='US$';f.ind=String(US?.sic?.[c.code]||'').slice(0,2);
+  }
+  f.roe=f.eq>0?f.ni/f.eq:null;return f;
+}
+// --- quality: Piotroski's nine checks, using only those the data allows ---
+function stQuality(f){
+  const P=f.prev,s=[],add=(ok,t)=>{if(ok!=null)s.push([!!ok,t])};
+  add(f.ni>0,'有獲利');add(num(f.ocf)?f.ocf>0:null,'營業現金流為正');add(num(f.ocf)?f.ocf>f.ni:null,'現金流大於帳面獲利');
+  if(P){add(num(P.ni)&&P.ta?f.ni/f.ta>P.ni/P.ta:null,'資產報酬率提高');add(P.ta&&f.ta?f.debt/f.ta<=P.debt/P.ta:null,'長期負債比沒有升高');
+    add(P.cl&&f.cl?f.ca/f.cl>=P.ca/P.cl:null,'流動比率沒有變差');add(P.sh?f.sh<=P.sh*1.01:null,'沒有增發股票');
+    add(P.rev&&f.rev&&num(P.gp)&&num(f.gp)?f.gp/f.rev>=P.gp/P.rev:null,'毛利率沒有下降');add(P.ta&&f.ta&&P.rev?f.rev/f.ta>=P.rev/P.ta:null,'資產周轉率沒有下降')}
+  else{add(f.op>0,'本業有賺錢');add(f.cl?f.ca/f.cl>=1.2:null,'流動比率 1.2 以上');add(f.ta?(f.ta-f.eq)/f.ta<.6:null,'負債比低於 6 成')}
+  const ok=s.filter(x=>x[0]).length,n=s.length;
+  return{ok,n,pass:n>=3&&ok/n>=.66,fail:n>=3&&ok/n<=.34,items:s,partial:!P};
+}
+// --- value range: residual income and two-stage earnings with reinvestment (Damodaran's fundamentals) ---
+function stValue(f,rate){
+  const r=rate.r,g=rate.g,roe=f.roe==null?null:clamp(f.roe,-.5,.4);if(!(f.bvps>0)||roe==null)return null;
+  const ri=rr=>roe>g?f.bvps*(roe-g)/(rr-g):Math.max(0,f.bvps*roe/rr);
+  let base=f.market==='us'?f.oeps:f.eps;
+  if(f.cyc&&f.market==='us'&&num(f.mAvg)&&f.rev)base=f.mAvg*f.rev*(f.ni/(f.op||f.ni)||1)/f.sh; // normalized over the cycle
+  const g1=clamp(f.g??g,-.05,.20);
+  const roeB=f.roe==null?roe:clamp(f.roe,-.5,.8); // reinvestment needed for growth uses the actual return, up to 80%
+  const dcf=rr=>{if(!(base>0))return null;let v=0,e=base;const b=roeB>0?clamp(g1/roeB,0,.9):.5;
+    for(let t=1;t<=5;t++){e*=1+g1;v+=e*(1-b)/Math.pow(1+rr,t)}
+    const tv=e*(1+g)*(1-(roeB>0?clamp(g/roeB,0,.9):.5))/(rr-g);return v+tv/Math.pow(1+rr,5)};
+  const v1=ri(r),v2=dcf(r),vs=[v1,v2].filter(x=>num(x)&&x>0);if(!vs.length)return null;
+  const mid=avg(vs),hi=avg([ri(r-.01),dcf(r-.01)].filter(x=>num(x)&&x>0)),lo=avg([ri(r+.01),dcf(r+.01)].filter(x=>num(x)&&x>0));
+  const low=Math.min(lo,...vs),high=Math.max(hi,...vs),gap=vs.length===2?Math.abs(v1-v2)/mid:0;
+  return{v1,v2,mid,low,high,lowConf:high/low>1.6||gap>.4||vs.length<2};
+}
+function stType(f){
+  if(!(f.ni>0)||(f.lossQ||0)>=2)return'turn';
+  if(f.cyc)return'cyclical';
+  if(f.px&&f.bvps>0&&f.px/f.bvps<.8)return'asset';
+  const g=f.g??0;return g>.15?'fast':g>=.05?'stalwart':'slow';
+}
+function stRate(){const us10=MAC?.ind?.ust10?.value??4.3,erp=+ST.erp||4.6;
+  return{tw:{r:((+ST.tw10||1.6)+erp+(+ST.crp||0))/100,g:Math.min(.03,Math.max(.015,(+ST.tw10||1.6)/100))},us:{r:(us10+erp)/100,g:Math.min(.03,us10/100)}}}
+// --- one stock: type, range, levels, rating ---
+function stEval(c,rates){
+  const f=stFacts(c);if(!f)return{c,err:'這檔還沒有財報資料（金融業和興櫃先不支援）。'};
+  const V=stValue(f,rates[c.market]);if(!V)return{c,f,err:'淨值或獲利是負的，這套估值不適用。'};
+  const Q=stQuality(f),type=stType(f),mos=MOS[type]+(V.lowConf?.10:0),top=V.mid*(1-mos);
+  const L={t1:top,t2:top*.9,t3:top*.8};
+  if(type==='fast'){const dy=(MKT?.val?.[c.code]?.[2])||0,peg2=f.eps>0?f.eps*2*(Math.min(20,(f.g||0)*100)+dy):0;L.trim=clamp(peg2,V.mid*1.15,V.mid*1.5);L.exit=null} // PEG 2 with growth counted up to 20%
+  else if(type==='turn'||type==='asset'){L.trim=null;L.exit=V.mid}
+  else if(type==='cyclical'){L.trim=V.mid*1.15;L.exit=null}
+  else{L.trim=V.mid*1.15;L.half=V.high;L.exit=V.mid*1.5}
+  const px=f.px,why=[];let rating='待價格',cls='mid';
+  const exp=num(f.sur)?f.sur:0;
+  if(px){
+    if(Q.fail){rating='避開';cls='down';why.push('體質檢查多數沒過')}
+    else if(type==='cyclical'&&num(f.mPct)&&f.mPct>=.8&&px>=V.mid){rating='賣出';cls='down';why.push('利潤率在自己歷史的高檔，景氣股此時最危險')}
+    else if(L.exit&&px>=L.exit){rating='賣出';cls='down'}
+    else if(L.trim&&px>=L.trim){rating='減碼';cls='down'}
+    else if(px<=L.t1){if(Q.pass&&exp>=-1){rating=px<=L.t3?'買進區（第 3 批）':px<=L.t2?'買進區（第 2 批）':'買進區（第 1 批）';cls='up'}else{rating='便宜但先等';why.push(Q.pass?'營收或獲利明顯轉弱':'體質檢查還不夠好')}}
+    else rating='持有';
+  }
+  const up=px?V.mid/px-1:null;
+  const sVal=up==null?50:clamp((up+.5)*100,0,100),sQ=Q.n?100*Q.ok/Q.n:50,sE=(exp+2)*25;
+  let S;if(c.market==='tw')S=.35*sVal+.40*sQ+.25*sE;
+  else{const tr=num(f.mom)?(f.mom>0?75:25)+(num(f.ma)&&px?(px>f.ma?25:-25):0):50;S=.35*sVal+.30*sQ+.20*clamp(sE+(f.insBuy?10:0),0,100)+.15*clamp(tr,0,100)}
+  return{c,f,V,Q,type,mos,L,px,rating,cls,why,S:Math.round(S),up};
+}
+// --- sizes: equal start, tilted by score and steadiness, capped by type and industry; cash by how many are cheap ---
+function stSize(list){
+  const ok=list.filter(x=>!x.err&&x.px);const inZone=ok.filter(x=>x.cls==='up').length/(ok.length||1);
+  const cash=inZone>=.4?.05:inZone<=.1?.20:.10;const N=list.filter(x=>!x.err).length||1;
+  const vols=ok.map(x=>x.f.vol).filter(num).sort((a,b)=>a-b),mv=vols.length?vols[vols.length>>1]:null;
+  list.forEach(x=>{if(x.err){x.w=0;return}let w=(1-cash)/N*(0.7+0.6*x.S/100);
+    if(mv&&num(x.f.vol)&&x.f.vol>0)w*=clamp(mv/x.f.vol,.5,1.5);if(x.V.lowConf)w*=.5;x.w=Math.min(w,CAPT[x.type])});
+  const by={};list.forEach(x=>{if(x.w){const k=x.c.market+(x.f.ind||'');(by[k]=by[k]||[]).push(x)}});
+  Object.values(by).forEach(g=>{const s=g.reduce((a,x)=>a+x.w,0);if(s>.35)g.forEach(x=>x.w*=.35/s)});
+  return{cash,inZone};
+}
+// --- US prices with the owner's own Tiingo key, in this browser only (Tiingo free plan: personal use) ---
+async function stTiingo(){
+  if(!ST.key||stBusy)return;stBusy=true;const us=ST.picks.filter(p=>p.m==='us');let n=0,fail='';
+  const start=new Date(Date.now()-400*864e5).toISOString().slice(0,10),today=new Date().toISOString().slice(0,10);
+  for(const p of us){if(ST.usPx[p.c]?.got===today)continue;
+    try{const r=await fetch(`https://api.tiingo.com/tiingo/daily/${encodeURIComponent(p.c.toLowerCase())}/prices?startDate=${start}&token=${encodeURIComponent(ST.key)}`);
+      if(!r.ok){fail=r.status===401||r.status===403?'金鑰無效或沒有權限':r.status===429?'今天的次數用完了':'讀取失敗';break}
+      const a=(await r.json()).map(x=>x.adjClose??x.close).filter(num);if(!a.length)continue;
+      const rets=a.slice(-61).map((x,i,s)=>i?Math.log(x/s[i-1]):null).slice(1),m=avg(rets),vol=Math.sqrt(avg(rets.map(x=>(x-m)**2)))*Math.sqrt(252);
+      ST.usPx[p.c]={c:a[a.length-1],d:today,got:today,vol:Math.round(vol*1000)/1000,ma:a.length>=200?avg(a.slice(-200)):null,mom:a.length>=252?a[a.length-22]/a[a.length-252]-1:null};n++}
+    catch(e){fail='瀏覽器無法直接連到 Tiingo';break}}
+  stBusy=false;if(n)stSave();if(fail)toast('美股股價：'+fail+'。可以先在卡片上手動填價格。');if(n||fail)stratPanel();
+}
+const fmtP=(x,ccy)=>x==null||!isFinite(x)?'—':(ccy==='US$'?'$':'')+(x>=1000?Math.round(x).toLocaleString():x>=100?x.toFixed(0):x.toFixed(x>=10?1:2));
+function stBar(x){ // value range with zones and the current price
+  const {V,L,px,f}=x,lo=Math.min(L.t3,px||Infinity)*.9,hiv=Math.max(L.exit||L.trim||V.high,V.high,px||0)*1.08,X=v=>8+(v-lo)/(hiv-lo)*284;
+  const seg=(a,b,cl)=>a<b?`<rect x="${X(a)}" y="14" width="${X(b)-X(a)}" height="10" class="${cl}"/>`:'';
+  const tick=(v,t)=>v?`<line x1="${X(v)}" x2="${X(v)}" y1="11" y2="27" class="tk"/><text x="${X(v)}" y="40" class="tt">${t}</text>`:'';
+  return`<svg class="stbar" viewBox="0 0 300 46" role="img" aria-label="價值區間與目前價格">${seg(lo,L.t1,'zb')}${seg(L.t1,L.trim||L.exit||hiv,'zh')}${seg(L.trim||L.exit||hiv,hiv,'zs')}
+    ${tick(L.t1,'買')}${tick(V.mid,'合理')}${tick(L.trim,'減')}${tick(L.exit,'賣')}${px?`<path d="M${X(px)} 12l-5-8h10z" class="pm"/>`:''}</svg>`;
+}
+function stCard(x,cap,fx){
+  const {c}=x;const name=`<b>${esc(short(c))}</b> <small>${esc(c.code)}</small>`;
+  const rm=`<button class="link stdel" data-st-del="${esc(c.id)}" type="button" aria-label="移除">移除</button>`;
+  if(x.err)return`<article class="stc"><header>${name}${rm}</header><p class="muted">${esc(x.err)}</p></article>`;
+  const {f,V,Q,L,type}=x,cc=f.ccy,amt=cap*x.w,loc=c.market==='us'?amt/fx:amt;
+  const tr=[['第 1 批',L.t1,.4],['第 2 批',L.t2,.3],['第 3 批',L.t3,.3]].map(([t,p,k])=>`${t} <b>${fmtP(p,cc)}</b><small>${p>0?`・${Math.floor(loc*k/p).toLocaleString()} 股`:''}</small>`).join('　');
+  const sell=[L.trim&&`減碼 1/3 <b>${fmtP(L.trim,cc)}</b>`,L.half&&`剩一半 <b>${fmtP(L.half,cc)}</b>`,L.exit&&`出清 <b>${fmtP(L.exit,cc)}</b>`].filter(Boolean).join('　');
+  const pxIn=c.market==='us'?`<label class="stpx">價格 <input inputmode="decimal" data-st-px="${esc(c.code)}" value="${x.px??''}" placeholder="填券商價格"></label>`:'';
+  return`<article class="stc"><header>${name}<span class="stty">${TYPE_ZH[type]}</span><span class="strt ${x.cls}">${esc(x.rating)}</span>${rm}</header>
+  <p class="stl">目前 <b>${fmtP(x.px,cc)}</b>${f.pxDate?`<small>（${md(f.pxDate)}）</small>`:''}・合理價 <b>${fmtP(V.low,cc)}–${fmtP(V.high,cc)}</b>，中間 ${fmtP(V.mid,cc)}${V.lowConf?'<small>（兩種算法差很多，把握低）</small>':''}${pxIn}</p>
+  ${stBar(x)}
+  <p class="stl">分批買進：${tr}</p>
+  ${sell?`<p class="stl">賣出：${sell}</p>`:`<p class="stl">賣出：${type==='fast'?'成長連 2 季掉到兩年平均一半以下時減碼':type==='cyclical'?'利潤率回到歷史高檔、股價到合理價以上時賣出':''}</p>`}
+  <p class="stl">建議倉位 <b>${(x.w*100).toFixed(1)}%</b>（${fmtP(amt,'NT$')} 元${c.market==='us'?`，約 US$${Math.round(loc).toLocaleString()}`:''}）・分數 ${x.S}</p>
+  <details><summary>依據</summary><ul class="stw">
+    <li>體質 ${Q.ok}/${Q.n} 項過${Q.partial?'（去年同季資料還在累積，先看當下水準）':''}：${Q.items.map(([o,t])=>`${o?'✓':'✗'}${t}`).join('、')}</li>
+    <li>估值：淨值與股東權益報酬率法 ${fmtP(V.v1,cc)}，現金流折現法 ${fmtP(V.v2,cc)}；股東權益報酬率 ${f.roe!=null?(f.roe*100).toFixed(1)+'%':'—'}，營收成長 ${f.g!=null?(f.g*100).toFixed(1)+'%':'—'}</li>
+    <li>預期：${c.market==='tw'?'近 3 個月營收年增和今年累計相比':'最新一季獲利和去年同季相比'} ${num(f.sur)?(f.sur>=0?'較好':'較差'):'資料不足'}${f.insBuy?'；內部人近 90 天主動買進':''}</li>
+    <li>安全邊際 ${Math.round(x.mos*100)}%（${TYPE_ZH[type]}）${x.why.length?'；'+x.why.join('、'):''}</li>
+    <li>出場理由（不設固定停損）：體質項目多數變差、類型變差，或買進 2 年後還沒到合理價且合理價沒有成長。</li>
+  </ul></details></article>`;
+}
+async function stratPanel(){
+  const el=$('p-strat');if(!el)return;
+  if(!stOK){el.innerHTML='';return}
+  if(!FUND){el.innerHTML='<p class="muted">載入財報資料…</p>';await stFund();if(tab!=='strat')return}
+  const rates=stRate(),fx=MAC?.ind?.usdtwd?.value||32;
+  const list=ST.picks.map(p=>byId[p.id]||(p.m&&{id:p.id,code:p.c,name:p.n||p.c,market:p.m,stub:true})).filter(Boolean).map(c=>stEval(c,rates));
+  const {cash,inZone}=stSize(list),cap=+ST.capital||0;
+  el.innerHTML=`<div class="stset">
+    <label>總資金（台幣）<input inputmode="numeric" id="stCap" value="${cap}"></label>
+    <label>Tiingo 金鑰<input type="password" id="stKey" value="${esc(ST.key||'')}" placeholder="美股自動抓價用" autocomplete="off"></label>
+    <form id="stAdd" class="stadd"><input id="stQ" placeholder="加入：代號，例如 2330、NVDA" autocomplete="off"><button class="btn" type="submit">加入</button></form>
+  </div>
+  <p class="stl">現金 <b>${Math.round(cash*100)}%</b><small>（你的清單有 ${Math.round(inZone*100)}% 在買進區；越多便宜的越少留現金）</small></p>
+  ${list.length?list.map(x=>stCard(x,cap,fx)).join(''):'<p class="muted">先加入幾檔你想追蹤的股票。</p>'}
+  <details class="stm"><summary>假設與方法</summary><p class="muted">必要報酬率：台股＝台灣 10 年公債 ${ST.tw10}%＋股票風險溢酬 ${ST.erp}%＋國家風險 ${ST.crp}%；美股＝美國 10 年公債 ${(MAC?.ind?.ust10?.value??4.3).toFixed(2)}%＋${ST.erp}%。股票風險溢酬取自 Damodaran 公布的隱含值，台債殖利率和國家風險是預設值，可在下面改。
+  <label>台債 10 年 % <input inputmode="decimal" id="stTw10" value="${ST.tw10}"></label> <label>風險溢酬 % <input inputmode="decimal" id="stErp" value="${ST.erp}"></label> <label>台灣國家風險 % <input inputmode="decimal" id="stCrp" value="${ST.crp}"></label></p>
+  <p class="muted">分類依 Peter Lynch，買點用 Graham 的安全邊際，估值用 Damodaran 的淨值報酬率法和兩段式現金流折現，體質用 Piotroski 九項檢查，台股另看月營收（Chen 與 Yu 2022），倉位上限與分批為經驗法則。台股財報為政府開放資料的最新一季（年化），沒有現金流量表；美股財報來自美國證管會。美股價格由你自己的 Tiingo 帳號在這個瀏覽器讀取，只給你看。規則計算，不是投資建議。</p></details>`;
+  if(ST.key&&ST.picks.some(p=>p.m==='us'&&ST.usPx[p.c]?.got!==new Date().toISOString().slice(0,10)))stTiingo();
+}
+function stInput(t){
+  if(t.id==='stCap'){ST.capital=Math.max(0,+t.value.replace(/[^\d.]/g,'')||0);stSave();return true}
+  if(t.id==='stKey'){ST.key=t.value.trim();stSave();return true}
+  if(t.id==='stTw10'||t.id==='stErp'||t.id==='stCrp'){const k={stTw10:'tw10',stErp:'erp',stCrp:'crp'}[t.id];ST[k]=+t.value||0;stSave();return true}
+  if(t.dataset&&t.dataset.stPx!=null){const v=+t.value;if(v>0){ST.usPx[t.dataset.stPx]={...(ST.usPx[t.dataset.stPx]||{}),c:v,d:new Date().toISOString().slice(0,10)}}else delete ST.usPx[t.dataset.stPx];stSave();return true}
+  return false;
+}
+async function stAddCode(q){
+  q=q.trim().toUpperCase();if(!q)return;let c=byId[q]||Object.values(byId).find(x=>x.code===q);
+  if(!c){await loadIndex();const r=(IX||[]).find(r=>r.code.toUpperCase()===q);if(r)c={id:r.code,code:r.code,name:r.name,market:r.market,stub:true}}
+  if(c&&c.market!=='tw'&&c.market!=='us'){toast('我的策略目前只支援台股和美股。');return}
+  if(!c){toast('找不到這個代號。');return}
+  if(ST.picks.some(p=>p.id===c.id))return;if(ST.picks.length>=30){toast('先放 30 檔以內，看得過來。');return}
+  ST.picks.push({id:c.id,c:c.code,m:c.market,n:c.name});stSave();stratPanel();
+}
 
 /* ---------- home screen: installable app, steadier storage ---------- */
 const mq=q=>!!(window.matchMedia&&window.matchMedia(q).matches);
@@ -1159,6 +1387,7 @@ document.addEventListener('click',e=>{
   if(T.id==='cpRel'){cpOpen=false;drawCP();$('mapinfo')?.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(T.id==='cpAll'){newsType=cpType;store.set('newsType',newsType);newsScope='co';store.set('newsScope','co');cpOpen=false;tab='news';open=null;render();window.scrollTo({top:0});return}
   const ns=T.closest('[data-ns]');if(ns){newsScope=ns.dataset.ns;store.set('newsScope',newsScope);open=null;newsPanel();return}
+  const sd=T.closest('[data-st-del]');if(sd){ST.picks=ST.picks.filter(p=>p.id!==sd.dataset.stDel);stSave();stratPanel();return}
   const t=T.closest('[role=tab]');if(t){tab=t.id.slice(2);open=null;render();return}
   const nb=T.closest('.nc>button');if(nb){const k=nb.dataset.k,ex=nb.getAttribute('aria-expanded')==='true';
     document.querySelectorAll('.nc>button[aria-expanded=true]').forEach(b=>{b.setAttribute('aria-expanded','false');$(b.getAttribute('aria-controls')).hidden=true});
@@ -1168,6 +1397,8 @@ document.addEventListener('click',e=>{
   if(T.id==='hype'){showHype=!showHype;newsPanel();return}
 });
 document.addEventListener('keydown',e=>{const nd=e.target.closest?.('.n');if(nd&&(e.key==='Enter'||e.key===' ')){e.preventDefault();nd.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('submit',e=>{if(e.target.id==='stAdd'){e.preventDefault();stAddCode($('stQ').value)}});
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#p-strat')&&stInput(e.target)){stratPanel();return}});
 document.addEventListener('change',e=>{
   if(e.target.id==='rel'){showRelated=e.target.checked;store.set('related',showRelated);newsPanel()}
   const sid=e.target.dataset?.src;if(sid){e.target.checked?off.delete(sid):off.add(sid);store.set('srcOff',[...off])}

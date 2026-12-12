@@ -4,5 +4,13 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // "My strategy": one document per person, readable and writable only by the one account named here.
+    // The rule published in the Firebase console carries the real address; this public copy keeps a placeholder.
+    // Every other account gets permission-denied, so the page never shows the strategy tab to them.
+    match /strategy/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid
+                         && request.auth.token.email == "OWNER_EMAIL"
+                         && request.auth.token.email_verified == true;
+    }
   }
 }

@@ -124,6 +124,7 @@ for it in data["news"].get("items", []):
 print("news with a policy mark", npol)
 dj = R / "data/directors.json"  # shared directors between companies on the map (collector/directors.py); optional
 data["directors"] = json.loads(dj.read_text()) if dj.exists() else None
+FUND = R / "data/fund.json"  # fundamentals for the owner-only strategy tab (collector/fund.py); served as its own file, fetched on use
 pf = R / "data/policy.json"  # official policy activity by industry (collector/policy.py); optional
 data["policy"] = json.loads(pf.read_text()) if pf.exists() else None
 if data["policy"]:
@@ -192,7 +193,6 @@ if US and US.get("float"):
         if _fl[t] > 0:
             cap[t] = round(math.log10(_fl[t]) * 10)
 data["cap"] = cap
-print("graph sizes", json.dumps({c["id"]: cap.get(c["code"]) for c in data["graph"]["companies"] if c.get("code")}))
 print("market size for", len(cap), "stocks")
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 # Optional account sync: the Firebase web config (public by design; Firestore rules protect the data) comes
@@ -238,6 +238,9 @@ if idx.exists():  # full-market search list, fetched by the page on first search
         if c["market"] == "us" and sec and c["code"] not in sec and c["code"] not in off:
             bad.append((c["code"], c["name"], "not in SEC list"))
     print("code check", "all ok" if not bad else bad)
+if FUND.exists():
+    shutil.copy(FUND, R / "dist/fund.json")
+    print("dist/fund.json", FUND.stat().st_size, "bytes")
 for f in (R / "app/pwa").iterdir():  # home-screen app files
     if f.name == "sw.js":
         (R / "dist/sw.js").write_text(f.read_text().replace("/*BUILD*/dev", time.strftime("%Y%m%d%H%M%S")))
