@@ -192,6 +192,7 @@ if US and US.get("float"):
         if _fl[t] > 0:
             cap[t] = round(math.log10(_fl[t]) * 10)
 data["cap"] = cap
+print("graph sizes", json.dumps({c["id"]: cap.get(c["code"]) for c in data["graph"]["companies"] if c.get("code")}))
 print("market size for", len(cap), "stocks")
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 # Optional account sync: the Firebase web config (public by design; Firestore rules protect the data) comes

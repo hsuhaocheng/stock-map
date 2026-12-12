@@ -635,7 +635,7 @@ function labels3D(){
 // Node size follows market size (log scale, clamped): about US$100 million or less is smallest, US$3 trillion or more is largest.
 const CAP=D.cap||{};
 const capT=id=>{const c=byId[id],l=c&&CAP[c.code];return l==null?null:Math.max(0,Math.min(1,(l/10-8)/4.5))};
-function nodeVal3D(n,V){const t=capT(n.id),v=t==null?1.6:1+13*Math.pow(t,1.5);return NB&&n.id===cur?Math.max(v,7)*1.25:v}
+function nodeVal3D(n,V){const t=capT(n.id),v=t==null?1.6:Math.pow(1+3*t,3);return NB&&n.id===cur?Math.max(v,8)*1.25:v} // sphere radius grows 1× to 4× with log market cap
 let haloV=null;
 function halos3D(){
   const lay=figEl.querySelector('#halo');if(!lay)return;
@@ -710,7 +710,7 @@ function drawNet(){
     const on=hl&&(l.a===cur||l.b===cur),dim=hl&&zoomed&&!on;
     const old=linkAge(l)>2;h+=`<line class="e" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on&&!old?'#111':on?'#a3a3a3':'var(--edge)'}" stroke-opacity="${on?0.95:dim?0.12:0.45}" stroke-width="${(on?3.2:1.6)*shareMul(l)/z.s}" stroke-dasharray="${DASH[l.level].split(' ').map(v=>v/z.s).join(' ')}" stroke-linecap="round"/>`;
   }
-  const rad=id=>{const t=capT(id),r=t==null?8:6+10*Math.pow(t,1.5);return id===cur&&hl?Math.max(17,r+2):r};
+  const rad=id=>{const t=capT(id),r=t==null?7:5+14*t;return id===cur&&hl?Math.max(17,r+2):r};
   const cands=[];
   for(const id of V.nodes){const p=P[id];if(!p)continue;const pr=labelPrio(id,nb,deg);if(pr<0)continue;
     const b=labelBox(id,nb);cands.push({id,x:z.tx+z.s*p.x,y:z.ty+z.s*(p.y+rad(id))+6,w:b.w,h:b.h,prio:pr,b})}
