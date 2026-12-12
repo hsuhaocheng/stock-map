@@ -323,7 +323,7 @@ const saveShown=()=>{store.set('shown',[...shown]);cloudPush()};
 let newsScope=store.get('newsScope','co');  // co | mine
 let read=new Set(store.get('read',[]));
 let off=new Set(store.get('srcOff',[]));
-let showHype=false,showRelated=store.get('related',true);
+let showHype=false,showRelated=store.get('related2',false); // a company's page shows its own items; partners' official items only on request
 
 function rels(id){return G.links.filter(l=>l.a===id||l.b===id).map(l=>({l,o:l.a===id?l.b:l.a}))}
 function saveWatch(){store.set('watch',watch);shown=new Set([...shown].filter(id=>watch.includes(id)));saveShown()}
@@ -766,7 +766,7 @@ const TY=Object.assign({news:'新聞',material:'重大訊息',earnings:'財報',
 const CO_TYPES=['news','earnings','call','material','company'],MKT_TYPES=['hearing','policy'];
 const ty=i=>i.type||(i.tier===1?'material':'news');
 let cpOpen=false,cpType=null;
-const itemsOf=(id,t)=>N.items.filter(i=>!off.has(i.source)&&!i.tags.length&&i.companies.includes(id)&&ty(i)===t).sort(order);
+const itemsOf=(id,t)=>N.items.filter(i=>!off.has(i.source)&&!i.tags.length&&i.companies.includes(id)&&ty(i)===t&&!stale(i)).sort(order);
 // Fact rows and alerts: few lines, each with the date of its data.
 const NOTICE=D.notice||{};const DIRS=D.directors?.pairs||[];
 const md=d=>d?`${+String(d).slice(5,7)}/${+String(d).slice(8,10)}`:'';
@@ -951,13 +951,18 @@ function whyFor(i,scopeIds){
   if(!scopeIds.length)return'市場整體資訊，不限個股';
   const inEx=id=>(i.in_excerpt_only||[]).includes(id);
   if(newsScope==='mine'){const hs=scopeIds.filter(x=>i.companies.includes(x));return `自選股：${hs.map(x=>short(byId[x])).join('、')}${hs.every(inEx)?'（見於摘要）':''}`}
-  if(i.companies.includes(cur))return i.tier===1?`${short(byId[cur])}${i.code===byId[cur].code?' 重大訊息':' 相關重大訊息'}`:inEx(cur)?`摘要提及${short(byId[cur])}`:`標題提及${short(byId[cur])}`;
+  if(i.companies.includes(cur))return i.source==='sec_filings'?`${short(byId[cur])}自己向美國證管會申報`:i.tier===1?`${short(byId[cur])}${i.code===byId[cur].code?' 重大訊息':' 相關重大訊息'}`:inEx(cur)?`摘要提及${short(byId[cur])}`:`標題提及${short(byId[cur])}`;
   const o=i.companies.find(x=>rels(cur).some(r=>r.o===x)),l=rels(cur).find(r=>r.o===o)?.l;
   return `關聯公司：${short(byId[o])}（${l?role(l,o):''}）`;
 }
 let newsType=store.get('newsType','all'); // all | one of TY
+// Old investor-day slides and past calls are not news: a call item counts for 45 days after its date.
+const stale=i=>ty(i)==='call'&&/^\d{4}-\d\d-\d\d/.test(i.time||'')&&(Date.now()-Date.parse(i.time.slice(0,10)))>45*864e5;
+// A partner's item shows on this company's page only when it is the partner's own official notice
+// (results, material notice, call), not general press about the partner.
+const relOK=i=>i.tier===1&&ty(i)!=='news';
 function newsPanel(){
-  const items=N.items.filter(i=>!off.has(i.source));
+  const items=N.items.filter(i=>!off.has(i.source)&&!stale(i));
   const mkt=MKT_TYPES.includes(newsType);
   let groups;
   if(mkt){groups=[[TY[newsType],items.filter(i=>ty(i)===newsType),[]]]}
@@ -966,10 +971,10 @@ function newsPanel(){
   }else{
     const relIds=rels(cur).map(r=>r.o);
     groups=[[short(byId[cur]),items.filter(i=>i.companies.includes(cur)),[cur]]];
-    if(showRelated)groups.push(['關聯公司',items.filter(i=>!i.companies.includes(cur)&&i.companies.some(x=>relIds.includes(x))),relIds]);
+    if(showRelated)groups.push(['關聯公司',items.filter(i=>!i.companies.includes(cur)&&relOK(i)&&i.companies.some(x=>relIds.includes(x))),relIds]);
   }
   // counts per type for the current company or watchlist scope; hearings and policy are market-wide
-  const relAll=rels(cur).map(r=>r.o),scopeAll=(newsScope==='mine'?items.filter(i=>i.companies.some(x=>watch.includes(x))):items.filter(i=>i.companies.includes(cur)||(showRelated&&i.companies.some(x=>relAll.includes(x))))).filter(i=>!i.tags.length);
+  const relAll=rels(cur).map(r=>r.o),scopeAll=(newsScope==='mine'?items.filter(i=>i.companies.some(x=>watch.includes(x))):items.filter(i=>i.companies.includes(cur)||(showRelated&&relOK(i)&&i.companies.some(x=>relAll.includes(x))))).filter(i=>!i.tags.length);
   const cnt=t=>MKT_TYPES.includes(t)?items.filter(i=>ty(i)===t&&!i.tags.length).length:t==='all'?scopeAll.length:scopeAll.filter(i=>ty(i)===t).length;
   const pick=L=>newsType==='all'||mkt?L:L.filter(i=>ty(i)===newsType);
   const shownG=groups.map(([t,L,ids])=>[t,pick(L),ids]);
@@ -978,7 +983,7 @@ function newsPanel(){
   $('p-news').innerHTML=`<div class="tyrow" role="group" aria-label="資訊類型">${['all',...CO_TYPES,...MKT_TYPES].map(t=>`<button class="ty" data-nt="${t}" aria-pressed="${newsType===t}">${t==='all'?'全部':TY[t]}<b>${cnt(t)}</b></button>`).join('')}</div>
   ${mkt?'<p class="muted">市場整體資訊，不限個股。</p>':`<div class="seg" role="group" aria-label="範圍">
       <button data-ns="co" aria-pressed="${newsScope==='co'}">${esc(short(byId[cur]))}</button><button data-ns="mine" aria-pressed="${newsScope==='mine'}">自選股</button></div>
-  ${newsScope==='co'?`<label class="toggle"><input type="checkbox" id="rel" ${showRelated?'checked':''}> 含關聯公司</label>`:''}`}
+  ${newsScope==='co'?`<label class="toggle"><input type="checkbox" id="rel" ${showRelated?'checked':''}> 也看關聯公司的官方訊息</label>`:''}`}
   ${shownG.map(([title,L,ids])=>{const V=(showHype?L:L.filter(i=>!i.tags.length)).sort(order);
     return `<h2>${esc(mkt?title:title+label)}</h2>${V.length?V.map(i=>newsCard(i,whyFor(i,ids))).join(''):`<p class="muted">近期沒有${esc(label)}。</p>`}`}).join('')}
   ${hidden.length?`<div class="row"><button class="btn" id="hype">${showHype?'隱藏':'顯示'}已過濾標題（${hidden.length}）</button></div>`:''}
@@ -1400,7 +1405,7 @@ document.addEventListener('keydown',e=>{const nd=e.target.closest?.('.n');if(nd&
 document.addEventListener('submit',e=>{if(e.target.id==='stAdd'){e.preventDefault();stAddCode($('stQ').value)}});
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#p-strat')&&stInput(e.target)){stratPanel();return}});
 document.addEventListener('change',e=>{
-  if(e.target.id==='rel'){showRelated=e.target.checked;store.set('related',showRelated);newsPanel()}
+  if(e.target.id==='rel'){showRelated=e.target.checked;store.set('related2',showRelated);newsPanel()}
   const sid=e.target.dataset?.src;if(sid){e.target.checked?off.delete(sid):off.add(sid);store.set('srcOff',[...off])}
 });
 // Page zoom off: a pinch anywhere outside the graph would enlarge the whole page (iOS Safari ignores

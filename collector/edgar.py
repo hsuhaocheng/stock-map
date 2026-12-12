@@ -237,6 +237,23 @@ def latest_annual(cik, sub=None):
     return None
 
 
+def recent_filings(cik, sub, days=200):
+    # the company's own results filings, for its news list: quarterly and annual reports, and 8-Ks whose
+    # item 2.02 ("Results of Operations and Financial Condition") is the earnings release
+    r = sub.get("filings", {}).get("recent", {})
+    cut = time.strftime("%Y-%m-%d", time.gmtime(time.time() - days * 86400))
+    out = []
+    for i, f in enumerate(r.get("form", [])):
+        d = r["filingDate"][i]
+        if d < cut:
+            break
+        items = (r.get("items") or [""] * (i + 1))[i] or ""
+        if f in ("10-Q", "10-K", "20-F", "40-F") or (f == "8-K" and "2.02" in items):
+            out.append({"form": f, "date": d, "period": (r.get("reportDate") or [""] * (i + 1))[i] or "",
+                        "url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{r['accessionNumber'][i].replace('-', '')}/{r['primaryDocument'][i]}"})
+    return out[:6]
+
+
 F4_DAYS = 90
 F4_MAX = int(os.environ.get("EDGAR_F4_MAX", "1500"))
 F4_CACHE = HIST / "form4.json"
@@ -490,7 +507,9 @@ def main():
             stats["errors"] += 1
             continue
         if sub.get("sic"):
-            ent["sic"] = int(sub["sic"])  # SEC industry code, used to place the company in an industry
+            ent["sic"] = int(sub["sic"])
+        if t in mine:
+            ent["recent"] = recent_filings(cik, sub)  # SEC industry code, used to place the company in an industry
         try:
             ins = insider(cik, sub, f4, budget)
             if ins is not None:
@@ -552,7 +571,9 @@ def main():
                           "url": e["url"], "date": e["date"], "form": e["form"], "us": t})
     read = sum(1 for e in cache.values() if "acc" in e)
     sic = {(cik2t.get(int(c)) or e.get("ticker")): e["sic"] for c, e in cache.items() if e.get("sic") and (cik2t.get(int(c)) or e.get("ticker"))}
-    out = {"float": {t: round(v) for t, v in flt.items()}, "rev": rev, "subs": subs, "links": links, "ins": ins, "sic": sic,
+    filings = {e["ticker"]: e["recent"] for e in cache.values() if e.get("ticker") in mine and e.get("recent")}
+    print("own results filings for", len(filings), "of", len(mine), "map companies; MRVL", filings.get("MRVL"))
+    out = {"float": {t: round(v) for t, v in flt.items()}, "rev": rev, "subs": subs, "links": links, "ins": ins, "sic": sic, "filings": filings,
            "names": {t: names[t] for t in set(subs) | {l["us"] for l in links} | set(rev) if t in names},
            "tw_names": {c: n for c, n, _ in tw},
            "coverage": {"universe": len(order), "read": read},

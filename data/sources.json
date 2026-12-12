@@ -264,6 +264,19 @@
    "verified": "2026-12-11 自動更新讀取成功",
    "enabled": true,
    "no_excerpt": true
+  },
+  {
+   "id": "sec_filings",
+   "name": "美國證管會 EDGAR：圖上美股公司的季報、年報與業績新聞稿（8-K 第 2.02 項）",
+   "short": "美國證管會申報",
+   "kind": "edgar_build",
+   "type": "earnings",
+   "url": "https://data.sec.gov/submissions/",
+   "tier": 1,
+   "license": "美國政府公開資料；每秒 10 次以內，識別資訊附聯絡 email",
+   "terms_url": "https://www.sec.gov/os/accessing-edgar-data",
+   "verified": "2026-12-12 加入，隨每日 EDGAR 更新讀取各公司申報清單",
+   "enabled": true
   }
  ],
  "excluded": [

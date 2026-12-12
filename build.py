@@ -110,6 +110,25 @@ if US:
                   "ins": {t: s for t, s in US.get("ins", {}).items() if t in keep},
                   "sic": US.get("sic", {}), "note": US.get("note", "")}
     print("us links", added, "rev", len(data["us"]["rev"]), "subs", len(data["us"]["subs"]), "coverage", US.get("coverage"))
+# Each US company's own results filings (EDGAR), so its page has its own reports, not only its partners' news.
+if US and US.get("filings") and data.get("news"):
+    nm = {c["id"]: c["name"] for c in data["graph"]["companies"]}
+    FORM = {"10-Q": "季報（10-Q）", "10-K": "年報（10-K）", "20-F": "年報（20-F）", "40-F": "年報（40-F）"}
+    nf = 0
+    for t, fl in US["filings"].items():
+        if t not in nm:
+            continue
+        for f in fl:
+            p = f.get("period") or ""
+            per = f"截至 {int(p[:4])} 年 {int(p[5:7])} 月" if len(p) >= 7 else ""
+            title = (f"{nm[t]}公布財報（8-K 業績新聞稿）" if f["form"] == "8-K"
+                     else f"{nm[t]}{per}的{FORM.get(f['form'], f['form'])}")
+            data["news"]["items"].append({"title": title, "url": f["url"], "time": f["date"],
+                                          "source": "sec_filings", "type": "earnings", "companies": [t], "tags": [], "tier": 1,
+                                          "excerpt": "公司向美國證管會申報的原始文件（英文）。" + ("業績新聞稿通常與法說會同一天發布。" if f["form"] == "8-K" else "")})
+            nf += 1
+    data["news"]["items"].sort(key=lambda x: x["time"], reverse=True)
+    print("us own filings added to news", nf)
 # News headlines about government action get a support/pressure mark, by the same word rules as the policy items.
 import importlib.util
 _sp = importlib.util.spec_from_file_location("policy", R / "collector/policy.py")

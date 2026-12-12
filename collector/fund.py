@@ -151,7 +151,7 @@ ANNUAL = {  # first concept found wins
     "op": ("OperatingIncomeLoss",),
     "ni": ("NetIncomeLoss",),
     "ocf": ("NetCashProvidedByUsedInOperatingActivities",),
-    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment",),
+    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"),
     "da": ("DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet"),
 }
 INSTANT = {

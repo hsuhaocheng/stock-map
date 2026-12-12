@@ -249,7 +249,7 @@ def dedupe(items, tier):
 def collect(fixtures=None):
     reg = json.loads((ROOT / "data/sources.json").read_text())
     graph = json.loads((ROOT / "data/graph.json").read_text())
-    sources = [s for s in reg["sources"] if s["enabled"]]
+    sources = [s for s in reg["sources"] if s["enabled"] and s["kind"] != "edgar_build"]  # edgar_build items are added by build.py
     tier = {s["id"]: s["tier"] for s in reg["sources"]}
     items, report = [], []
     for s in sources:
