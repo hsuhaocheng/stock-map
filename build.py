@@ -263,9 +263,11 @@ if FUND.exists():
     _tw = (_f.get("tw") or {}); _us = (_f.get("us") or {})
     _mk = (data.get("market") or {}).get("rev", {}) if isinstance(data.get("market"), dict) else {}
     print("fund sample", json.dumps({"cols": _tw.get("cols"), "years": _us.get("years"), "quarters": _us.get("quarters"),
-        "tw": {c: [_tw.get("rows", {}).get(c), (_tw.get("px") or {}).get(c), _mk.get(c)] for c in ("2330", "2454", "2303", "2002", "2603", "1301", "3037", "2317", "2412", "5347", "6505", "2327")},
+        "tw": {c: [_tw.get("rows", {}).get(c), (_tw.get("px") or {}).get(c), _mk.get(c), ((data.get("market") or {}).get("val") or {}).get(c), data.get("cap", {}).get(c)] for c in ("2330", "2454", "2303", "2002", "2603", "1301", "3037", "2317", "2412", "5347", "6505", "2327", "2481", "2313", "5381", "3711", "2308", "2881", "1216", "2382")},
         "us": {t: _us.get("rows", {}).get(t) for t in ("NVDA", "MRVL", "AAPL", "MSFT", "INTC", "AMD", "MU", "KO")},
         "macro": ((data.get("macro") or {}).get("ind") or {}).get("ust10")}, ensure_ascii=False))
+    _M = data.get("market") or {}
+    print("val all", json.dumps({c: [v, (_M.get("rev") or {}).get(c, {}).get("i"), data.get("cap", {}).get(c)] for c, v in (_M.get("val") or {}).items()}, ensure_ascii=False, separators=(",", ":")))
     shutil.copy(FUND, R / "dist/fund.json")
     print("dist/fund.json", FUND.stat().st_size, "bytes")
 for f in (R / "app/pwa").iterdir():  # home-screen app files
