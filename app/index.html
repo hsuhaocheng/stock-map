@@ -1115,7 +1115,12 @@ function stFacts(c){
     const [ni,k]=last(d.ni);if(k<0)return null;const sh=num(d.sh?.[1])?d.sh[1]:d.sh?.[0];if(!(sh>0))return null;
     const at=(key,i)=>d[key]?.[i],da=at('da',k),cx=at('capex',k),ocf=at('ocf',k);
     const oe=num(da)&&num(cx)?ni+da-Math.min(cx,da):num(ocf)&&num(cx)?ocf-cx:ni; // owner earnings (Buffett 1986)
-    f.per=U.years[k];f.eps=ni/sh;f.oeps=oe/sh;f.ni=ni;f.eq=d.eq?.[1];f.bvps=f.eq/sh;f.rev=at('rev',k);f.op=at('op',k);f.gp=at('gp',k);
+    // last calendar year plus this year's quarters minus the same quarters a year before (trailing twelve months)
+    let ttm=ni,tq=0;const Y=U.years[k],qs=U.quarters||[];
+    for(let i=0;i<qs.length;i++){if(+qs[i].slice(0,4)!==Y+1)continue;const j=qs.indexOf((Y)+qs[i].slice(4));
+      if(j<0||!num(d.niq?.[i])||!num(d.niq?.[j])){ttm=ni;tq=0;break}ttm+=d.niq[i]-d.niq[j];tq++}
+    const sc=tq&&ni>0&&ttm>0?ttm/ni:1;
+    f.per=tq?qs.filter(q=>+q.slice(0,4)===Y+1).pop()+' 近四季':String(Y);f.eps=ttm/sh;f.oeps=oe*sc/sh;f.ni=ttm;f.eq=d.eq?.[1];f.bvps=f.eq/sh;f.rev=at('rev',k);f.op=at('op',k);f.gp=at('gp',k);
     f.ta=d.ta?.[1];f.ca=d.ca?.[1];f.cl=d.cl?.[1];f.debt=d.ltd?.[1]||0;f.cash=d.cash?.[1]||0;f.sh=sh;f.ocf=ocf;
     const revs=(d.rev||[]).map((x,i)=>[x,i]).filter(([x])=>num(x)&&x>0);
     f.g=revs.length>=2?Math.pow(revs[revs.length-1][0]/revs[0][0],1/(revs[revs.length-1][1]-revs[0][1]))-1:null;
@@ -1153,7 +1158,7 @@ function stValue(f,rate){
   const g1=clamp(f.g??g,-.05,.20);
   const roeB=f.roe==null?roe:clamp(f.roe,-.5,.8); // reinvestment needed for growth uses the actual return, up to 80%
   const dcf=rr=>{if(!(base>0))return null;let v=0,e=base;const b=roeB>0?clamp(g1/roeB,0,.9):.5;
-    for(let t=1;t<=5;t++){e*=1+g1;v+=e*(1-b)/Math.pow(1+rr,t)}
+    for(let t=1;t<=5;t++){e*=1+g1-(g1-g)*(t-1)/5;v+=e*(1-b)/Math.pow(1+rr,t)}
     const tv=e*(1+g)*(1-(roeB>0?clamp(g/roeB,0,.9):.5))/(rr-g);return v+tv/Math.pow(1+rr,5)};
   const v1=ri(r),v2=dcf(r),vs=[v1,v2].filter(x=>num(x)&&x>0);if(!vs.length)return null;
   const mid=avg(vs),hi=avg([ri(r-.01),dcf(r-.01)].filter(x=>num(x)&&x>0)),lo=avg([ri(r+.01),dcf(r+.01)].filter(x=>num(x)&&x>0));
@@ -1177,7 +1182,7 @@ function stEval(c,rates){
   if(type==='fast'){const dy=(MKT?.val?.[c.code]?.[2])||0,peg2=f.eps>0?f.eps*2*(Math.min(20,(f.g||0)*100)+dy):0;L.trim=clamp(peg2,V.mid*1.15,V.mid*1.5);L.exit=null} // PEG 2 with growth counted up to 20%
   else if(type==='turn'||type==='asset'){L.trim=null;L.exit=V.mid}
   else if(type==='cyclical'){L.trim=V.mid*1.15;L.exit=null}
-  else{L.trim=V.mid*1.15;L.half=V.high;L.exit=V.mid*1.5}
+  else{L.trim=V.mid*1.15;L.exit=V.mid*1.5;L.half=clamp(V.high,L.trim*1.05,L.exit*.95)}
   const px=f.px,why=[];let rating='待價格',cls='mid';
   const exp=num(f.sur)?f.sur:0;
   if(px){

@@ -258,6 +258,14 @@ if idx.exists():  # full-market search list, fetched by the page on first search
             bad.append((c["code"], c["name"], "not in SEC list"))
     print("code check", "all ok" if not bad else bad)
 if FUND.exists():
+    # a few names printed in the run log, to check the strategy numbers by hand
+    _f = json.loads(FUND.read_text())
+    _tw = (_f.get("tw") or {}); _us = (_f.get("us") or {})
+    _mk = (data.get("market") or {}).get("rev", {}) if isinstance(data.get("market"), dict) else {}
+    print("fund sample", json.dumps({"cols": _tw.get("cols"), "years": _us.get("years"), "quarters": _us.get("quarters"),
+        "tw": {c: [_tw.get("rows", {}).get(c), (_tw.get("px") or {}).get(c), _mk.get(c)] for c in ("2330", "2454", "2303", "2002", "2603", "1301", "3037", "2317", "2412", "5347", "6505", "2327")},
+        "us": {t: _us.get("rows", {}).get(t) for t in ("NVDA", "MRVL", "AAPL", "MSFT", "INTC", "AMD", "MU", "KO")},
+        "macro": ((data.get("macro") or {}).get("ind") or {}).get("ust10")}, ensure_ascii=False))
     shutil.copy(FUND, R / "dist/fund.json")
     print("dist/fund.json", FUND.stat().st_size, "bytes")
 for f in (R / "app/pwa").iterdir():  # home-screen app files
