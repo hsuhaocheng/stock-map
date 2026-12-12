@@ -166,6 +166,7 @@ INSTANT = {
     "eq": ("StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"),
     "ta": ("Assets",), "ca": ("AssetsCurrent",), "cl": ("LiabilitiesCurrent",), "tl": ("Liabilities",),
     "ltd": ("LongTermDebtNoncurrent", "LongTermDebt"), "cash": ("CashAndCashEquivalentsAtCarryingValue",),
+    "rpo": ("RevenueRemainingPerformanceObligation",),  # signed orders not yet delivered (ASC 606), for the growth evidence
 }
 
 
@@ -203,11 +204,14 @@ def us(keep):
     for i, (y, q) in enumerate(qs):
         for d in frame("NetIncomeLoss", f"CY{y}Q{q}"):
             put(d["cik"], "niq", i, d["val"], len(qs))
+        for c in ANNUAL["rev"]:
+            for d in frame(c, f"CY{y}Q{q}"):
+                put(d["cik"], "revq", i, d["val"], len(qs))
     m = lambda x: None if x is None else round(x / 1e6, 1)  # US$ millions; shares in millions
     for t, v in data.items():
         for k in v:
             v[k] = [m(x) for x in v[k]]
-    print("us fund", len(data), "years", years, "instants", inst, {t: data.get(t) for t in ("NVDA", "MRVL")}, file=sys.stderr)
+    print("us fund", len(data), "years", years, "instants", inst, {t: data.get(t) for t in ("NVDA", "MRVL")}, "rpo", sum(1 for v in data.values() if any(v.get("rpo") or [])), file=sys.stderr)
     return {"years": years, "inst": [f"{y}Q{q}" for y, q in inst], "quarters": [f"{y}Q{q}" for y, q in qs],
             "unit": "百萬美元／百萬股", "rows": data}
 
